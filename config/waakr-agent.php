@@ -16,7 +16,7 @@ return [
      * Where Waakr lives. Only change this to point an app at a local or
      * staging Waakr.
      */
-    'endpoint' => env('WAAKR_ENDPOINT', $legacy['endpoint'] ?? env('PINGPONG_ENDPOINT', 'https://api.waakr.com')),
+    'endpoint' => env('WAAKR_ENDPOINT', $legacy['endpoint'] ?? env('PINGPONG_ENDPOINT', 'https://ping.waakr.com')),
 
     /*
      * The Agent key of this app's Monitor, shown once when it is created in

@@ -47,6 +47,12 @@ original counterpart. The existing `pingpong:ping` command, `->pingpong()`
 macro and `KobaltDigital\PingPong\PingPong::metric()` remain available.
 The Agent schedules a single tick and keeps the existing outbox.
 
+The default production endpoint is `https://ping.waakr.com`. Versions through
+`v1.12.2` use the previous address by default. To switch those installations,
+set `PINGPONG_ENDPOINT=https://ping.waakr.com` in the app's environment.
+Use the base URL without `/api`. Refresh the configuration cache if the app
+uses one. Restart any queue workers that keep the old settings in memory.
+
 Optionally, publish the config file:
 
 ```bash

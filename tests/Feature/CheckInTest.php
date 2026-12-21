@@ -15,12 +15,12 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use KobaltDigital\PingPong\Scheduling\ReportScheduledTasks;
 
-const CHECK_IN_URL = 'https://api.waakr.com/api/agent/check-in';
+const CHECK_IN_URL = 'https://ping.waakr.com/api/agent/check-in';
 
 beforeEach(function () {
     config()->set('pingpong-agent.key', 'pp_agent_test');
 
-    Http::fake(['https://api.waakr.com/*' => Http::response()]);
+    Http::fake(['https://ping.waakr.com/*' => Http::response()]);
 });
 
 /**
