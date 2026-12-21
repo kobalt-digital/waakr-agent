@@ -1,8 +1,9 @@
 # Waakr Agent
 
-[![Latest release](https://img.shields.io/github/v/release/kobalt-digital/waakr-agent.svg?style=flat-square)](https://github.com/kobalt-digital/waakr-agent/releases/latest)
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/kobaltdigital/waakr-agent.svg?style=flat-square)](https://packagist.org/packages/kobaltdigital/waakr-agent)
 [![GitHub Tests Action Status](https://img.shields.io/github/actions/workflow/status/kobalt-digital/waakr-agent/run-tests.yml?branch=main&label=tests&style=flat-square)](https://github.com/kobalt-digital/waakr-agent/actions?query=workflow%3Arun-tests+branch%3Amain)
 [![GitHub Code Style Action Status](https://img.shields.io/github/actions/workflow/status/kobalt-digital/waakr-agent/fix-php-code-style-issues.yml?branch=main&label=code%20style&style=flat-square)](https://github.com/kobalt-digital/waakr-agent/actions?query=workflow%3A"Fix+PHP+code+style+issues"+branch%3Amain)
+[![Total Downloads](https://img.shields.io/packagist/dt/kobaltdigital/waakr-agent.svg?style=flat-square)](https://packagist.org/packages/kobaltdigital/waakr-agent)
 
 The Agent reports a Laravel app to [Waakr](https://waakr.com), the uptime and incident platform of Kobalt Digital. Once installed it announces itself to Waakr and ticks every minute (configurable per environment) from the app's own scheduler, so Waakr raises an Incident when the scheduler stops.
 
@@ -24,12 +25,10 @@ The tick runs from that scheduler. Without the cron line Waakr receives the hand
 
 ## Installation
 
-For a new Laravel application, register the Git repository with Composer.
-Packagist currently lists the package under its original name.
+Install [Waakr Agent](https://packagist.org/packages/kobaltdigital/waakr-agent) with Composer.
 
 ```bash
-composer config repositories.waakr git https://github.com/kobalt-digital/waakr-agent.git
-composer require kobaltdigital/waakr-agent:^1.13
+composer require kobaltdigital/waakr-agent
 ```
 
 Create an Agent key on the application's Monitor in Waakr and put it in
@@ -47,9 +46,15 @@ schedules nothing. Laravel discovers the service provider and schedules one
 ### Existing applications
 
 Applications using [`kobaltdigital/pingpong-agent`](https://packagist.org/packages/kobaltdigital/pingpong-agent)
-can keep that requirement. To switch names, register the Git repository
-above and replace the old requirement in `composer.json`. Keep one
-package per application and retain the existing Monitor key.
+can keep that requirement. To switch names, replace the original requirement
+in `composer.json` with `"kobaltdigital/waakr-agent": "^1.13"`. Update both
+names in one operation so the application keeps a single agent.
+
+```bash
+composer update kobaltdigital/pingpong-agent kobaltdigital/waakr-agent
+```
+
+Keep the existing Monitor key.
 
 The Agent reads `WAAKR_*` first, then the original published settings in
 `config/pingpong-agent.php`, then `PINGPONG_*`. It recognises the former
