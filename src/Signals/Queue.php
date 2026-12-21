@@ -1,17 +1,17 @@
 <?php
 
-namespace KobaltDigital\PingPong\Signals;
+namespace KobaltDigital\Waakr\Signals;
 
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use KobaltDigital\PingPong\Configuration;
-use KobaltDigital\PingPong\Contracts\Collector;
-use KobaltDigital\PingPong\DatabaseProbe;
 use KobaltDigital\PingPong\Jobs\ReportQueueCanary;
-use KobaltDigital\PingPong\Server;
+use KobaltDigital\Waakr\Configuration;
+use KobaltDigital\Waakr\Contracts\Collector;
+use KobaltDigital\Waakr\DatabaseProbe;
+use KobaltDigital\Waakr\Server;
 use stdClass;
 use Throwable;
 use UnexpectedValueException;

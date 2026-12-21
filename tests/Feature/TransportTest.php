@@ -4,12 +4,12 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use KobaltDigital\PingPong\Host;
-use KobaltDigital\PingPong\Tests\Fakes\FakeHost;
-use KobaltDigital\PingPong\Transport;
+use KobaltDigital\Waakr\Host;
+use KobaltDigital\Waakr\Tests\Fakes\FakeHost;
+use KobaltDigital\Waakr\Transport;
 
 it('reports malformed transport configuration without sending', function (string $key) {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
     config()->set($key, ['invalid']);
     Http::fake();
     Log::spy();
@@ -18,10 +18,10 @@ it('reports malformed transport configuration without sending', function (string
 
     Http::assertNothingSent();
     Log::shouldHaveReceived('warning')->once();
-})->with(['pingpong-agent.endpoint', 'pingpong-agent.key']);
+})->with(['waakr-agent.endpoint', 'waakr-agent.key']);
 
 it('posts the payload with the bearer key, schema and server to the production endpoint by default', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     Http::fake(['https://ping.waakr.com/api/agent/tick' => Http::response()]);
 
@@ -31,7 +31,7 @@ it('posts the payload with the bearer key, schema and server to the production e
 
     Http::assertSent(fn (Request $request) => $request->url() === 'https://ping.waakr.com/api/agent/tick'
         && $request->method() === 'POST'
-        && $request->hasHeader('Authorization', 'Bearer pp_agent_test')
+        && $request->hasHeader('Authorization', 'Bearer waakr_agent_test')
         && $request->data() === [
             'schema' => 1,
             'server' => gethostname(),
@@ -45,7 +45,7 @@ it('posts the payload with the bearer key, schema and server to the production e
 });
 
 it('names the fleet an ECS task belongs to with every request', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
     app()->instance(Host::class, new FakeHost(fleet: 'ecs:prod/sproutmoney-web'));
 
     Http::fake(['https://ping.waakr.com/api/agent/tick' => Http::response()]);
@@ -56,7 +56,7 @@ it('names the fleet an ECS task belongs to with every request', function () {
 });
 
 it('sends a machine id of null when the host has none', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
     app()->instance(Host::class, new FakeHost(machineId: null));
 
     Http::fake(['https://ping.waakr.com/api/agent/tick' => Http::response()]);
@@ -68,7 +68,7 @@ it('sends a machine id of null when the host has none', function () {
 });
 
 it('sends an os name and kernel of null when the host cannot tell', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
     app()->instance(Host::class, new FakeHost(osName: null, kernel: null));
 
     Http::fake(['https://ping.waakr.com/api/agent/tick' => Http::response()]);
@@ -82,10 +82,10 @@ it('sends an os name and kernel of null when the host cannot tell', function () 
 });
 
 it('posts to the configured endpoint', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
-    config()->set('pingpong-agent.endpoint', 'https://pingpong.test/');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
+    config()->set('waakr-agent.endpoint', 'https://waakr.test/');
 
-    Http::fake(['https://pingpong.test/api/agent/tick' => Http::response()]);
+    Http::fake(['https://waakr.test/api/agent/tick' => Http::response()]);
 
     app(Transport::class)->send('api/agent/tick', []);
 
@@ -93,7 +93,7 @@ it('posts to the configured endpoint', function () {
 });
 
 it('sends nothing without a key', function () {
-    config()->set('pingpong-agent.key', null);
+    config()->set('waakr-agent.key', null);
 
     Http::fake(['https://ping.waakr.com/*' => Http::response()]);
 
@@ -105,8 +105,8 @@ it('sends nothing without a key', function () {
 });
 
 it('sends nothing when disabled', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
-    config()->set('pingpong-agent.enabled', false);
+    config()->set('waakr-agent.key', 'waakr_agent_test');
+    config()->set('waakr-agent.enabled', false);
 
     Http::fake(['https://ping.waakr.com/*' => Http::response()]);
 
@@ -118,7 +118,7 @@ it('sends nothing when disabled', function () {
 });
 
 it('sends nothing while the app runs its unit tests, even with a key', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     app()['env'] = 'testing';
 
@@ -132,7 +132,7 @@ it('sends nothing while the app runs its unit tests, even with a key', function 
 });
 
 it('gives up after 5 seconds', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     $timeout = null;
 
@@ -148,7 +148,7 @@ it('gives up after 5 seconds', function () {
 });
 
 it('swallows a connection error', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     Http::fake(['https://ping.waakr.com/api/agent/tick' => fn () => throw new ConnectionException('cURL error 28: Operation timed out')]);
 
@@ -158,7 +158,7 @@ it('swallows a connection error', function () {
 });
 
 it('retries a DNS failure once with the same check-in payload', function (string $error) {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     $attempts = [];
 
@@ -184,11 +184,11 @@ it('retries a DNS failure once with the same check-in payload', function (string
         ->and($attempts[1]['options']['timeout'])->toBeLessThanOrEqual(5);
 })->with([
     'resolver timeout' => 'cURL error 28: Resolving timed out after 2001 milliseconds',
-    'host not found' => 'cURL error 6: Could not resolve host: pingpong.kobaltdigital.nl',
+    'host not found' => 'cURL error 6: Could not resolve host: ping.waakr.com',
 ]);
 
 it('stops after two failed DNS attempts without throwing', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     $attempts = 0;
 
@@ -203,7 +203,7 @@ it('stops after two failed DNS attempts without throwing', function () {
 });
 
 it('does not retry a timeout after connecting because the payload may have arrived', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     $attempts = 0;
 
@@ -218,7 +218,7 @@ it('does not retry a timeout after connecting because the payload may have arriv
 });
 
 it('subtracts time spent resolving from the retry timeout', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     $timeouts = [];
 
@@ -241,7 +241,7 @@ it('subtracts time spent resolving from the retry timeout', function () {
 });
 
 it('does not retry a DNS failure after the request budget is exhausted', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     $attempts = 0;
 
@@ -257,7 +257,7 @@ it('does not retry a DNS failure after the request budget is exhausted', functio
 });
 
 it('swallows a server error', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     Http::fake(['https://ping.waakr.com/api/agent/tick' => Http::response(status: 500)]);
 
@@ -267,7 +267,7 @@ it('swallows a server error', function () {
 });
 
 it('skips without retrying when rate limited', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     Http::fake(['https://ping.waakr.com/api/agent/tick' => Http::response(status: 429, headers: ['Retry-After' => '30'])]);
 
@@ -279,14 +279,14 @@ it('skips without retrying when rate limited', function () {
 });
 
 it('follows a redirected endpoint with the POST, body and key intact, and says which endpoint to set', function (int $status) {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
-    config()->set('pingpong-agent.endpoint', 'http://pingpong.test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
+    config()->set('waakr-agent.endpoint', 'http://waakr.test');
 
     Log::spy();
 
     Http::fake([
-        'http://pingpong.test/api/agent/tick' => Http::response(status: $status, headers: ['Location' => 'https://pingpong.test/api/agent/tick']),
-        'https://pingpong.test/api/agent/tick' => Http::response(),
+        'http://waakr.test/api/agent/tick' => Http::response(status: $status, headers: ['Location' => 'https://waakr.test/api/agent/tick']),
+        'https://waakr.test/api/agent/tick' => Http::response(),
     ]);
 
     $delivered = app(Transport::class)->send('api/agent/tick', ['agent_version' => '0.1.0']);
@@ -295,9 +295,9 @@ it('follows a redirected endpoint with the POST, body and key intact, and says w
 
     Http::assertSentCount(2);
 
-    Http::assertSent(fn (Request $request) => $request->url() === 'https://pingpong.test/api/agent/tick'
+    Http::assertSent(fn (Request $request) => $request->url() === 'https://waakr.test/api/agent/tick'
         && $request->method() === 'POST'
-        && $request->hasHeader('Authorization', 'Bearer pp_agent_test')
+        && $request->hasHeader('Authorization', 'Bearer waakr_agent_test')
         && $request->data() === [
             'schema' => 1,
             'server' => gethostname(),
@@ -308,15 +308,15 @@ it('follows a redirected endpoint with the POST, body and key intact, and says w
             'agent_version' => '0.1.0',
         ]);
 
-    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message) => $message === 'Waakr endpoint redirected to https://pingpong.test; set WAAKR_ENDPOINT to that URL (usually https).');
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message) => $message === 'Waakr endpoint redirected to https://waakr.test; set WAAKR_ENDPOINT to that URL (usually https).');
 })->with([301, 302, 307, 308]);
 
 it('does not hand the key to a redirect onto another host', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
-    config()->set('pingpong-agent.endpoint', 'http://pingpong.test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
+    config()->set('waakr-agent.endpoint', 'http://waakr.test');
 
     Http::fake([
-        'http://pingpong.test/api/agent/tick' => Http::response(status: 301, headers: ['Location' => 'https://elsewhere.test/api/agent/tick']),
+        'http://waakr.test/api/agent/tick' => Http::response(status: 301, headers: ['Location' => 'https://elsewhere.test/api/agent/tick']),
         'https://elsewhere.test/api/agent/tick' => Http::response(),
     ]);
 
@@ -327,12 +327,12 @@ it('does not hand the key to a redirect onto another host', function () {
 });
 
 it('gives up without throwing after 3 redirects', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
-    config()->set('pingpong-agent.endpoint', 'https://pingpong.test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
+    config()->set('waakr-agent.endpoint', 'https://waakr.test');
 
     Log::spy();
 
-    Http::fake(['https://pingpong.test/*' => Http::response(status: 301, headers: ['Location' => 'https://pingpong.test/api/agent/tick'])]);
+    Http::fake(['https://waakr.test/*' => Http::response(status: 301, headers: ['Location' => 'https://waakr.test/api/agent/tick'])]);
 
     $delivered = app(Transport::class)->send('api/agent/tick', []);
 

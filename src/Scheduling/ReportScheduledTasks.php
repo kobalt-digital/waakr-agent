@@ -1,6 +1,6 @@
 <?php
 
-namespace KobaltDigital\PingPong\Scheduling;
+namespace KobaltDigital\Waakr\Scheduling;
 
 use Closure;
 use Illuminate\Console\Events\ScheduledBackgroundTaskFinished;
@@ -13,9 +13,9 @@ use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use KobaltDigital\PingPong\Delivery\Outbox;
-use KobaltDigital\PingPong\Server;
-use KobaltDigital\PingPong\Transport;
+use KobaltDigital\Waakr\Delivery\Outbox;
+use KobaltDigital\Waakr\Server;
+use KobaltDigital\Waakr\Transport;
 use Throwable;
 use WeakMap;
 

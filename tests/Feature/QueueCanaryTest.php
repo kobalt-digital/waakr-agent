@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use KobaltDigital\PingPong\Jobs\ReportQueueCanary;
-use KobaltDigital\PingPong\Signals\Queue;
+use KobaltDigital\Waakr\Signals\Queue;
 
 const CANARY_URL = 'https://ping.waakr.com/api/agent/canary';
 
@@ -64,7 +64,7 @@ it('reports a queue it cannot dispatch to as a fact', function () {
 });
 
 it('reports the canary back when a worker runs it', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     useDatabaseQueue();
 
@@ -72,7 +72,7 @@ it('reports the canary back when a worker runs it', function () {
 
     $this->travelTo('2026-09-25 12:00:00.250');
 
-    $this->artisan('pingpong:ping')->assertSuccessful();
+    $this->artisan('waakr:ping')->assertSuccessful();
 
     Http::assertSentCount(1);
 
@@ -90,8 +90,8 @@ it('reports the canary back when a worker runs it', function () {
         && $request['ran_at'] === '2026-09-25T12:00:03.500Z');
 });
 
-it('reports the canary back once, even when PingPong is down', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+it('reports the canary back once, even when Waakr is down', function () {
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     useDatabaseQueue();
 
@@ -100,7 +100,7 @@ it('reports the canary back once, even when PingPong is down', function () {
         CANARY_URL => Http::response(status: 500),
     ]);
 
-    $this->artisan('pingpong:ping')->assertSuccessful();
+    $this->artisan('waakr:ping')->assertSuccessful();
 
     $this->artisan('queue:work', ['--once' => true, '--sleep' => 0])->assertSuccessful();
     $this->artisan('queue:work', ['--once' => true, '--sleep' => 0])->assertSuccessful();

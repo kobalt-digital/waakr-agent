@@ -1,7 +1,7 @@
 <?php
 
-use KobaltDigital\PingPong\Signals\Memory;
-use KobaltDigital\PingPong\Tests\Fakes\FakeHost;
+use KobaltDigital\Waakr\Signals\Memory;
+use KobaltDigital\Waakr\Tests\Fakes\FakeHost;
 
 it('reports memory of the host in bytes, with the counters since boot', function () {
     $memory = new Memory(new FakeHost(
@@ -34,5 +34,5 @@ it('gives nothing when the host has no meminfo', function () {
 });
 
 it('is configured by default', function () {
-    expect(config('pingpong-agent.signals'))->toContain(Memory::class);
+    expect(config('waakr-agent.signals'))->toContain(Memory::class);
 });

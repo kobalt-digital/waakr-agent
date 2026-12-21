@@ -1,6 +1,6 @@
 <?php
 
-namespace KobaltDigital\PingPong\Signals;
+namespace KobaltDigital\Waakr\Signals;
 
 use Illuminate\Support\Str;
 

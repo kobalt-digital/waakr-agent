@@ -1,6 +1,6 @@
 <?php
 
-namespace KobaltDigital\PingPong;
+namespace KobaltDigital\Waakr;
 
 class Server
 {

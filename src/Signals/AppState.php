@@ -1,10 +1,10 @@
 <?php
 
-namespace KobaltDigital\PingPong\Signals;
+namespace KobaltDigital\Waakr\Signals;
 
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
-use KobaltDigital\PingPong\Contracts\Collector;
+use KobaltDigital\Waakr\Contracts\Collector;
 
 class AppState implements Collector
 {

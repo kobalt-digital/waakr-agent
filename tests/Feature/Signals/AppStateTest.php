@@ -1,7 +1,7 @@
 <?php
 
 use Illuminate\Contracts\Foundation\Application;
-use KobaltDigital\PingPong\Signals\AppState;
+use KobaltDigital\Waakr\Signals\AppState;
 
 it('reports the environment, maintenance and debug state', function () {
     config()->set('app.debug', true);
@@ -23,5 +23,5 @@ it('reports a healthy app as up and not debugging', function () {
 });
 
 it('is configured by default', function () {
-    expect(config('pingpong-agent.signals'))->toContain(AppState::class);
+    expect(config('waakr-agent.signals'))->toContain(AppState::class);
 });

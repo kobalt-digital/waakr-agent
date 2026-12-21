@@ -6,8 +6,8 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
-use KobaltDigital\PingPong\Delivery\Failure;
-use KobaltDigital\PingPong\Delivery\FailureKind;
+use KobaltDigital\Waakr\Delivery\Failure;
+use KobaltDigital\Waakr\Delivery\FailureKind;
 
 it('classifies a cURL error by its number and message', function (string $message, FailureKind $kind) {
     $failure = Failure::fromException(new ConnectionException($message));
@@ -16,8 +16,8 @@ it('classifies a cURL error by its number and message', function (string $messag
         ->and($failure->message)->toBe($message);
 })->with([
     'resolving timed out' => ['cURL error 28: Resolving timed out after 5000 milliseconds', FailureKind::DNS],
-    'unknown host' => ['cURL error 6: Could not resolve host: pingpong.kobaltdigital.nl', FailureKind::DNS],
-    'refused' => ['cURL error 7: Failed to connect to pingpong.kobaltdigital.nl port 443', FailureKind::CONNECT],
+    'unknown host' => ['cURL error 6: Could not resolve host: ping.waakr.com', FailureKind::DNS],
+    'refused' => ['cURL error 7: Failed to connect to ping.waakr.com port 443', FailureKind::CONNECT],
     'timed out' => ['cURL error 28: Operation timed out after 5001 milliseconds with 0 bytes received', FailureKind::TIMEOUT],
     'handshake' => ['cURL error 35: OpenSSL SSL_connect: SSL_ERROR_SYSCALL', FailureKind::TLS],
     'peer verification' => ['cURL error 51: SSL: no alternative certificate subject name matches', FailureKind::TLS],
@@ -28,7 +28,7 @@ it('classifies a cURL error by its number and message', function (string $messag
 ]);
 
 it('reads the cURL error from the Guzzle exception Laravel wraps', function () {
-    $guzzle = new ConnectException('cURL error 6: Could not resolve host: pingpong.kobaltdigital.nl', new Request('POST', 'https://pingpong.kobaltdigital.nl'));
+    $guzzle = new ConnectException('cURL error 6: Could not resolve host: ping.waakr.com', new Request('POST', 'https://ping.waakr.com'));
 
     $failure = Failure::fromException(new ConnectionException('Connection failed', 0, $guzzle));
 
@@ -43,7 +43,7 @@ it('keeps the message within 255 characters', function () {
 });
 
 it('does not count an exception outside the HTTP client as a failed delivery', function () {
-    expect(Failure::fromException(new InvalidArgumentException('Configuration value for key [pingpong-agent.key] must be a string.')))->toBeNull();
+    expect(Failure::fromException(new InvalidArgumentException('Configuration value for key [waakr-agent.key] must be a string.')))->toBeNull();
 });
 
 it('does not count a request that could not be built as a failed delivery', function () {

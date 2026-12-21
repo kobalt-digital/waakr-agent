@@ -1,6 +1,6 @@
 <?php
 
-use KobaltDigital\PingPong\Machine\Agent;
+use KobaltDigital\Waakr\Machine\Agent;
 use Symfony\Component\Process\Process;
 
 /*
@@ -10,7 +10,7 @@ use Symfony\Component\Process\Process;
  */
 
 $root = dirname(__DIR__, 3);
-$phar = "{$root}/machine/dist/pingpong-machine.phar";
+$phar = "{$root}/machine/dist/waakr-machine.phar";
 
 it('holds the current machine agent', function () use ($root, $phar) {
     $sources = ['src/Host.php' => "{$root}/src/Host.php"];
@@ -26,15 +26,22 @@ it('holds the current machine agent', function () use ($root, $phar) {
             ->and(file_get_contents($archive[$name]->getPathname()))->toBe(file_get_contents($file), "{$name} in the phar is out of date; rebuild it.");
     }
 
-    expect(trim(explode(' ', file_get_contents("{$phar}.sha256"))[0]))->toBe(hash_file('sha256', $phar));
+    $script = preg_replace('/^#!.*\n/', '', file_get_contents("{$root}/machine/bin/waakr-machine"));
+
+    expect($archive['bin/waakr-machine']->getContent())->toBe($script)
+        ->and(trim(file_get_contents("{$phar}.sha256")))->toBe(hash_file('sha256', $phar).'  waakr-machine.phar');
 });
 
-it('runs on its own, without Composer', function () use ($phar) {
-    exec(escapeshellarg(PHP_BINARY).' '.escapeshellarg($phar).' version', $output, $exit);
+it('runs without Composer under either release filename', function (string $name) use ($phar): void {
+    $directory = storage_path('release');
+    mkdir($directory, 0700, true);
+    copy($phar, "{$directory}/{$name}.phar");
 
-    expect($exit)->toBe(0)
-        ->and($output)->toBe([Agent::VERSION]);
-});
+    $process = new Process([PHP_BINARY, "{$directory}/{$name}.phar", 'version']);
+    $process->mustRun();
+
+    expect(trim($process->getOutput()))->toBe(Agent::VERSION);
+})->with(['waakr-machine', 'pingpong-machine']);
 
 it('installs once per user and keeps an existing installation on its original paths', function (bool $existing, string $prefix, string $name, string $version = '1.13.0') use ($root): void {
     $home = storage_path('installer');

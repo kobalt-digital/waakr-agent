@@ -1,6 +1,6 @@
 <?php
 
-namespace KobaltDigital\PingPong\Signals;
+namespace KobaltDigital\Waakr\Signals;
 
 use Closure;
 use Illuminate\Contracts\Cache\Repository as Cache;
@@ -10,9 +10,9 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Foundation\Exceptions\ReportableHandler;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Http;
-use KobaltDigital\PingPong\Contracts\Collector;
-use KobaltDigital\PingPong\InstalledPackages;
-use KobaltDigital\PingPong\Server;
+use KobaltDigital\Waakr\Contracts\Collector;
+use KobaltDigital\Waakr\InstalledPackages;
+use KobaltDigital\Waakr\Server;
 use ReflectionFunction;
 use ReflectionNamedType;
 use ReflectionProperty;

@@ -1,6 +1,6 @@
 <?php
 
-use KobaltDigital\PingPong\Machine\Users;
+use KobaltDigital\Waakr\Machine\Users;
 
 it('reads the users of /etc/passwd', function () {
     expect((new Users)->parsePasswd("root:x:0:0:root:/root:/bin/bash\n# comment\nforge:x:1000:1000::/home/forge:/bin/bash\nbroken:x:abc\n"))

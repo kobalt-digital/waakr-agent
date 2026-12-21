@@ -4,9 +4,9 @@ use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use KobaltDigital\PingPong\InstalledPackages;
-use KobaltDigital\PingPong\Signals\Flare;
-use KobaltDigital\PingPong\Tests\Fakes\FakeInstalledPackages;
+use KobaltDigital\Waakr\InstalledPackages;
+use KobaltDigital\Waakr\Signals\Flare;
+use KobaltDigital\Waakr\Tests\Fakes\FakeInstalledPackages;
 
 const FLARE_INGRESS = 'https://ingress.flareapp.io/v1/errors';
 const FLARE_IGNITION_REPORTS = 'https://flareapp.io/api/reports';

@@ -1,10 +1,10 @@
 <?php
 
-namespace KobaltDigital\PingPong\Commands;
+namespace KobaltDigital\Waakr\Commands;
 
 use Illuminate\Console\Command;
-use KobaltDigital\PingPong\Actions\SendTick;
-use KobaltDigital\PingPong\Transport;
+use KobaltDigital\Waakr\Actions\SendTick;
+use KobaltDigital\Waakr\Transport;
 
 class PingCommand extends Command
 {

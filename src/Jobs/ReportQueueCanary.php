@@ -1,11 +1,11 @@
 <?php
 
-namespace KobaltDigital\PingPong\Jobs;
+namespace KobaltDigital\Waakr\Jobs;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Date;
-use KobaltDigital\PingPong\Transport;
+use KobaltDigital\Waakr\Transport;
 
 /**
  * The one report that goes through the queue, because the queue is what it

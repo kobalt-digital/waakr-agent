@@ -1,6 +1,6 @@
 <?php
 
-namespace KobaltDigital\PingPong\Contracts;
+namespace KobaltDigital\Waakr\Contracts;
 
 interface Collector
 {

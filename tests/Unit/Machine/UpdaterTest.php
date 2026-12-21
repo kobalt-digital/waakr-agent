@@ -1,6 +1,6 @@
 <?php
 
-use KobaltDigital\PingPong\Machine\Updater;
+use KobaltDigital\Waakr\Machine\Updater;
 
 /*
  * The release is a folder here: the phar the newest release would carry and
@@ -12,18 +12,18 @@ use KobaltDigital\PingPong\Machine\Updater;
  */
 function releaseOf(string $newPhar): array
 {
-    $directory = sys_get_temp_dir().'/pingpong-release-'.bin2hex(random_bytes(4));
+    $directory = sys_get_temp_dir().'/waakr-release-'.bin2hex(random_bytes(4));
     mkdir("{$directory}/release", 0755, true);
     mkdir("{$directory}/installed", 0755, true);
 
-    file_put_contents("{$directory}/release/pingpong-machine.phar", $newPhar);
-    file_put_contents("{$directory}/release/pingpong-machine.phar.sha256", hash('sha256', $newPhar)."  pingpong-machine.phar\n");
+    file_put_contents("{$directory}/release/waakr-machine.phar", $newPhar);
+    file_put_contents("{$directory}/release/waakr-machine.phar.sha256", hash('sha256', $newPhar)."  waakr-machine.phar\n");
     file_put_contents("{$directory}/installed/pingpong-machine.phar", "<?php echo \"1.0.0\\n\";\n");
 
     return [
         'release' => "{$directory}/release",
         'installed' => "{$directory}/installed/pingpong-machine.phar",
-        'url' => "file://{$directory}/release/pingpong-machine.phar",
+        'url' => "file://{$directory}/release/waakr-machine.phar",
     ];
 }
 
@@ -48,7 +48,7 @@ it('keeps the phar it has when the new one does not run', function (string $brok
 
 it('keeps the phar it has when the download does not match its checksum', function () {
     $release = releaseOf("<?php echo \"1.1.0\\n\";\n");
-    file_put_contents("{$release['release']}/pingpong-machine.phar", "<?php echo \"6.6.6\\n\";\n");
+    file_put_contents("{$release['release']}/waakr-machine.phar", "<?php echo \"6.6.6\\n\";\n");
 
     expect((new Updater($release['url']))->update($release['installed']))->toBe('The downloaded phar does not match its checksum.')
         ->and(file_get_contents($release['installed']))->toBe("<?php echo \"1.0.0\\n\";\n");
@@ -58,7 +58,7 @@ it('leaves the phar alone when the release holds the same one, and when there is
     $release = releaseOf("<?php echo \"1.0.0\\n\";\n");
 
     expect((new Updater($release['url']))->update($release['installed']))->toBe('current')
-        ->and((new Updater('file:///nowhere/pingpong-machine.phar'))->update($release['installed']))->toBe('Could not read the checksum of the new phar.');
+        ->and((new Updater('file:///nowhere/waakr-machine.phar'))->update($release['installed']))->toBe('Could not read the checksum of the new phar.');
 });
 
 it('takes the machine agent from a release, never from a branch', function () {

@@ -1,7 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\File;
-use KobaltDigital\PingPong\Delivery\StateFile;
+use KobaltDigital\Waakr\Delivery\StateFile;
 
 beforeEach(function () {
     File::ensureDirectoryExists(storage_path());

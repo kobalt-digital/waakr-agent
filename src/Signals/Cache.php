@@ -1,11 +1,11 @@
 <?php
 
-namespace KobaltDigital\PingPong\Signals;
+namespace KobaltDigital\Waakr\Signals;
 
 use Illuminate\Cache\RedisStore;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Str;
-use KobaltDigital\PingPong\Contracts\Collector;
+use KobaltDigital\Waakr\Contracts\Collector;
 use Throwable;
 
 class Cache implements Collector

@@ -2,11 +2,11 @@
 
 use Illuminate\Database\MySqlConnection;
 use Illuminate\Support\Facades\DB;
-use KobaltDigital\PingPong\Actions\CollectSignals;
-use KobaltDigital\PingPong\DatabaseProbe;
-use KobaltDigital\PingPong\Signals\Database;
-use KobaltDigital\PingPong\Signals\FailedJobs;
-use KobaltDigital\PingPong\Signals\Queue;
+use KobaltDigital\Waakr\Actions\CollectSignals;
+use KobaltDigital\Waakr\DatabaseProbe;
+use KobaltDigital\Waakr\Signals\Database;
+use KobaltDigital\Waakr\Signals\FailedJobs;
+use KobaltDigital\Waakr\Signals\Queue;
 
 it('reports the database as reachable with its latency', function () {
     $signal = app(Database::class)->collect();
@@ -17,7 +17,7 @@ it('reports the database as reachable with its latency', function () {
 });
 
 it('reports an unreachable database as a fact', function () {
-    config()->set('database.connections.testing.database', '/nonexistent/pingpong.sqlite');
+    config()->set('database.connections.testing.database', '/nonexistent/waakr.sqlite');
 
     DB::purge();
 
@@ -25,10 +25,10 @@ it('reports an unreachable database as a fact', function () {
 
     expect($signal['reachable'])->toBeFalse()
         ->and($signal['latency_ms'])->toBeNull()
-        ->and($signal['error'])->toContain('pingpong.sqlite');
+        ->and($signal['error'])->toContain('waakr.sqlite');
 });
 
-it('keeps the error short enough for PingPong to store', function () {
+it('keeps the error short enough for Waakr to store', function () {
     config()->set('database.connections.testing.database', '/nonexistent/'.str_repeat('a', 300).'.sqlite');
 
     DB::purge();
@@ -43,7 +43,7 @@ it('connects to a dead database once per tick, however many signals need it', fu
     config()->set('database.default', 'mysql');
     config()->set('queue.default', 'database');
     config()->set('queue.failed.database', 'mysql');
-    config()->set('pingpong-agent.signals', [Database::class, FailedJobs::class, Queue::class]);
+    config()->set('waakr-agent.signals', [Database::class, FailedJobs::class, Queue::class]);
 
     $attempts = 0;
 

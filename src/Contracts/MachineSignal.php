@@ -1,6 +1,6 @@
 <?php
 
-namespace KobaltDigital\PingPong\Contracts;
+namespace KobaltDigital\Waakr\Contracts;
 
 /**
  * A signal about the machine rather than the app: load, memory, CPU,

@@ -1,9 +1,9 @@
 <?php
 
-use KobaltDigital\PingPong\Machine\Runner;
-use KobaltDigital\PingPong\Machine\State;
-use KobaltDigital\PingPong\Machine\Vitals;
-use KobaltDigital\PingPong\Tests\Fakes\FakeHost;
+use KobaltDigital\Waakr\Machine\Runner;
+use KobaltDigital\Waakr\Machine\State;
+use KobaltDigital\Waakr\Machine\Vitals;
+use KobaltDigital\Waakr\Tests\Fakes\FakeHost;
 
 /** Answers `apt list --upgradable` with the given output, and counts the calls. */
 class FakeAptRunner extends Runner
@@ -49,7 +49,7 @@ it('counts the updates with apt where update-notifier does not run, and asks apt
         nginx/stable 1.26.3-3+deb13u1 amd64 [upgradable from: 1.26.3-3]
         TXT);
     $vitals = new Vitals(debianHost(), $runner);
-    $state = new State(sys_get_temp_dir().'/pingpong-machine-'.bin2hex(random_bytes(4)));
+    $state = new State(sys_get_temp_dir().'/waakr-machine-'.bin2hex(random_bytes(4)));
 
     $host = $vitals->host($state);
     $vitals->host($state);
@@ -65,7 +65,7 @@ it('counts the updates with apt where update-notifier does not run, and asks apt
 });
 
 it('says a Debian machine is up to date when apt finds nothing to upgrade', function () {
-    $host = (new Vitals(debianHost(), new FakeAptRunner("Listing...\n")))->host(new State(sys_get_temp_dir().'/pingpong-machine-'.bin2hex(random_bytes(4))));
+    $host = (new Vitals(debianHost(), new FakeAptRunner("Listing...\n")))->host(new State(sys_get_temp_dir().'/waakr-machine-'.bin2hex(random_bytes(4))));
 
     expect($host)->toMatchArray(['updates_pending' => 0, 'updates_security' => 0, 'update_packages' => null]);
 });
@@ -73,7 +73,7 @@ it('says a Debian machine is up to date when apt finds nothing to upgrade', func
 it('counts nothing where apt has no lists to compare against, as in a container image', function () {
     $runner = new FakeAptRunner("Listing...\n");
 
-    $host = (new Vitals(debianHost(hasAptLists: false), $runner))->host(new State(sys_get_temp_dir().'/pingpong-machine-'.bin2hex(random_bytes(4))));
+    $host = (new Vitals(debianHost(hasAptLists: false), $runner))->host(new State(sys_get_temp_dir().'/waakr-machine-'.bin2hex(random_bytes(4))));
 
     expect($host)->toMatchArray(['updates_pending' => null, 'updates_security' => null, 'update_packages' => null])
         ->and($runner->asked)->toBe(0);
@@ -109,7 +109,7 @@ function mountsFile(string $contents): string
 }
 
 it('reports every local disk once, by its shortest mount point', function () {
-    $data = sys_get_temp_dir().'/pingpong-data disk-'.bin2hex(random_bytes(4));
+    $data = sys_get_temp_dir().'/waakr-data disk-'.bin2hex(random_bytes(4));
     mkdir($data);
     $escaped = str_replace(' ', '\\040', $data);
 
@@ -154,17 +154,17 @@ it('leaves out the inodes of a filesystem that keeps no count', function () {
 });
 
 it('sends the id of this boot with the host facts', function () {
-    $bootId = tempnam(sys_get_temp_dir(), 'pingpong-boot-id-');
+    $bootId = tempnam(sys_get_temp_dir(), 'waakr-boot-id-');
     file_put_contents($bootId, "E2308F53-2CFE-4B1E-BB9E-8D4BEEC6F7E3\n");
 
     $vitals = new Vitals(debianHost(hasAptLists: false), new FakeAptRunner(''), bootIdFile: $bootId);
 
-    expect($vitals->host(new State(sys_get_temp_dir().'/pingpong-machine-'.bin2hex(random_bytes(4))))['boot_id'])
+    expect($vitals->host(new State(sys_get_temp_dir().'/waakr-machine-'.bin2hex(random_bytes(4))))['boot_id'])
         ->toBe('e2308f53-2cfe-4b1e-bb9e-8d4beec6f7e3');
 });
 
 it('sends no boot id where the kernel has none to read', function (string $contents) {
-    $bootId = tempnam(sys_get_temp_dir(), 'pingpong-boot-id-');
+    $bootId = tempnam(sys_get_temp_dir(), 'waakr-boot-id-');
     file_put_contents($bootId, $contents);
 
     expect((new Vitals(new FakeHost, new Runner, bootIdFile: $bootId))->bootId())->toBeNull()

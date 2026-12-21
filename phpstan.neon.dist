@@ -2,14 +2,14 @@ parameters:
     level: 10
     paths:
         - src
-        - waakr
+        - legacy
         - config
         - machine/src
-        - machine/bin/pingpong-machine
+        - machine/bin/waakr-machine
         - machine/build.php
     tmpDir: build/phpstan
     configDirectories:
         - config
         - machine/src
-        - machine/bin/pingpong-machine
+        - machine/bin/waakr-machine
         - machine/build.php

@@ -6,8 +6,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
-use KobaltDigital\PingPong\DatabaseProbe;
-use KobaltDigital\PingPong\Signals\Queue;
+use KobaltDigital\Waakr\DatabaseProbe;
+use KobaltDigital\Waakr\Signals\Queue;
 
 it('keeps the canary and omits malformed backlog rows', function (array $row) {
     useDatabaseQueue();
@@ -156,7 +156,7 @@ it('reads the backlog from the queue connection when it is not the default', fun
 it('dispatches no canary and gives no backlog when the default database is unreachable', function () {
     useDatabaseQueue();
 
-    config()->set('database.connections.testing.database', '/nonexistent/pingpong.sqlite');
+    config()->set('database.connections.testing.database', '/nonexistent/waakr.sqlite');
 
     DB::purge();
 
@@ -166,7 +166,7 @@ it('dispatches no canary and gives no backlog when the default database is unrea
 
     expect(array_keys($signal))->toBe(['connection', 'driver', 'canary_id', 'error'])
         ->and($signal['canary_id'])->toBeNull()
-        ->and($signal['error'])->toContain('pingpong.sqlite');
+        ->and($signal['error'])->toContain('waakr.sqlite');
 });
 
 it('keeps the canary keys and logs one warning when the backlog cannot be read', function () {

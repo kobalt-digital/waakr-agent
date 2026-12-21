@@ -42,16 +42,23 @@
     },
     "autoload": {
         "psr-4": {
-            "KobaltDigital\\PingPong\\": "src/",
-            "KobaltDigital\\Waakr\\": "waakr/"
-        }
+            "KobaltDigital\\Waakr\\": "src/",
+            "KobaltDigital\\PingPong\\": "legacy/"
+        },
+        "files": [
+            "legacy/aliases.php"
+        ]
     },
     "autoload-dev": {
         "psr-4": {
-            "KobaltDigital\\PingPong\\Tests\\": "tests/",
+            "KobaltDigital\\Waakr\\Tests\\": "tests/",
             "Workbench\\App\\": "workbench/app/",
-            "KobaltDigital\\PingPong\\Machine\\": "machine/src/"
-        }
+            "KobaltDigital\\Waakr\\Machine\\": "machine/src/"
+        },
+        "exclude-from-classmap": [
+            "/tests/Feature/",
+            "/tests/Unit/"
+        ]
     },
     "scripts": {
         "post-autoload-dump": "@composer run prepare",
@@ -71,7 +78,7 @@
     "extra": {
         "laravel": {
             "providers": [
-                "KobaltDigital\\PingPong\\PingPongServiceProvider"
+                "KobaltDigital\\Waakr\\WaakrServiceProvider"
             ]
         }
     },

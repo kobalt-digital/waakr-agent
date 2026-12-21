@@ -3,8 +3,8 @@
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Process\FakeProcessResult;
 use Illuminate\Support\Facades\Process;
-use KobaltDigital\PingPong\Signals\Pm2;
-use KobaltDigital\PingPong\Tests\Fakes\FakeHost;
+use KobaltDigital\Waakr\Signals\Pm2;
+use KobaltDigital\Waakr\Tests\Fakes\FakeHost;
 use Symfony\Component\Process\Exception\ProcessTimedOutException as SymfonyProcessTimedOutException;
 use Symfony\Component\Process\Process as SymfonyProcess;
 
@@ -79,7 +79,7 @@ it('reports an error when it cannot tell where the daemon lives', function () {
     Process::assertNothingRan();
 });
 
-it('reports every process by id with only the facts PingPong reads', function () {
+it('reports every process by id with only the facts Waakr reads', function () {
     Process::fake(['*' => Process::result(json_encode([
         jlistProcess(1, 'queue-pusher', 'stopped'),
         jlistProcess(0, 'queue-worker'),
@@ -111,7 +111,7 @@ it('reads the list after notice lines that open with a bracket', function () {
     expect(pm2Signal()->collect()['processes'])->toHaveCount(1);
 });
 
-it('cuts a name to what PingPong stores', function () {
+it('cuts a name to what Waakr stores', function () {
     Process::fake(['*' => Process::result(json_encode([jlistProcess(0, str_repeat('é', 300))]))]);
 
     expect(pm2Signal()->collect()['processes'][0]['name'])->toBe(str_repeat('é', Pm2::MAX_NAME_LENGTH));
@@ -178,5 +178,5 @@ it('reports a jlist that does not answer in time', function () {
 });
 
 it('is configured by default', function () {
-    expect(config('pingpong-agent.signals'))->toContain(Pm2::class);
+    expect(config('waakr-agent.signals'))->toContain(Pm2::class);
 });

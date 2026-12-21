@@ -13,12 +13,12 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use KobaltDigital\PingPong\Scheduling\ReportScheduledTasks;
+use KobaltDigital\Waakr\Scheduling\ReportScheduledTasks;
 
 const CHECK_IN_URL = 'https://ping.waakr.com/api/agent/check-in';
 
 beforeEach(function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     Http::fake(['https://ping.waakr.com/*' => Http::response()]);
 });
@@ -244,14 +244,14 @@ it('does not check in its own ping', function () {
 });
 
 it('sends no check in without a key', function () {
-    config()->set('pingpong-agent.key', null);
+    config()->set('waakr-agent.key', null);
 
     event(new ScheduledTaskStarting(app(Schedule::class)->command('backup:run')->daily()));
 
     Http::assertNothingSent();
 });
 
-it('does not break the scheduler when PingPong is down', function () {
+it('does not break the scheduler when Waakr is down', function () {
     Http::fake([CHECK_IN_URL => fn () => throw new ConnectionException('cURL error 7: Failed to connect')]);
 
     $task = app(Schedule::class)->command('backup:run')->daily();
@@ -280,7 +280,7 @@ it('checks in a closure that throws as failed', function () {
 });
 
 it('sends the overrides a task sets in code', function () {
-    $task = app(Schedule::class)->command('backup:run')->daily()->pingpong(maxRuntime: 240, grace: 10);
+    $task = app(Schedule::class)->command('backup:run')->daily()->waakr(maxRuntime: 240, grace: 10);
 
     event(new ScheduledTaskStarting($task));
 
@@ -302,7 +302,7 @@ it('sends empty overrides for a task that sets none', function () {
 });
 
 it('keeps the schedule chainable after the overrides', function () {
-    $task = app(Schedule::class)->command('backup:run')->pingpong(grace: 5)->dailyAt('04:00');
+    $task = app(Schedule::class)->command('backup:run')->waakr(grace: 5)->dailyAt('04:00');
 
     event(new ScheduledTaskStarting($task));
 

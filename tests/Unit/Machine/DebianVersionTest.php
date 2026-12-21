@@ -1,6 +1,6 @@
 <?php
 
-use KobaltDigital\PingPong\Machine\DebianVersion;
+use KobaltDigital\Waakr\Machine\DebianVersion;
 
 it('orders versions the way dpkg does', function (string $older, string $newer) {
     expect(DebianVersion::compare($older, $newer))->toBeLessThan(0)

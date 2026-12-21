@@ -1,8 +1,8 @@
 <?php
 
-namespace KobaltDigital\PingPong\Tests\Fakes;
+namespace KobaltDigital\Waakr\Tests\Fakes;
 
-use KobaltDigital\PingPong\InstalledPackages;
+use KobaltDigital\Waakr\InstalledPackages;
 
 class FakeInstalledPackages extends InstalledPackages
 {

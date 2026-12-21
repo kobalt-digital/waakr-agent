@@ -1,6 +1,6 @@
 <?php
 
-use KobaltDigital\PingPong\Machine\Runner;
+use KobaltDigital\Waakr\Machine\Runner;
 
 it('gives the exit code and the output of a program that ends', function () {
     expect((new Runner)->run([PHP_BINARY, '-r', 'echo "1.2.3\n"; exit(3);'], 5))

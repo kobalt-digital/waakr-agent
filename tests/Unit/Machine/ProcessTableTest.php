@@ -1,6 +1,6 @@
 <?php
 
-use KobaltDigital\PingPong\Machine\ProcessTable;
+use KobaltDigital\Waakr\Machine\ProcessTable;
 
 it('reads the name, CPU ticks, memory and start of a process', function () {
     $process = (new ProcessTable)->parseStat(statLine(42, 'php-fpm8.3', 120, 30, 9000, 2560));

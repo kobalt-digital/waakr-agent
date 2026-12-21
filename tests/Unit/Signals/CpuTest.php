@@ -1,7 +1,7 @@
 <?php
 
-use KobaltDigital\PingPong\Signals\Cpu;
-use KobaltDigital\PingPong\Tests\Fakes\FakeHost;
+use KobaltDigital\Waakr\Signals\Cpu;
+use KobaltDigital\Waakr\Tests\Fakes\FakeHost;
 
 it('reports the cpu time of the host since boot', function () {
     $times = ['user' => 123, 'nice' => 0, 'system' => 45, 'idle' => 9000, 'iowait' => 12, 'irq' => 0, 'softirq' => 3, 'steal' => 7];
@@ -17,5 +17,5 @@ it('gives nothing when the host has no /proc/stat', function () {
 });
 
 it('is configured by default', function () {
-    expect(config('pingpong-agent.signals'))->toContain(Cpu::class);
+    expect(config('waakr-agent.signals'))->toContain(Cpu::class);
 });

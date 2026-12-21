@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use KobaltDigital\PingPong\Tests\TestCase;
+use KobaltDigital\Waakr\Tests\TestCase;
 
 uses(TestCase::class)->in(__DIR__);
 
@@ -131,7 +131,7 @@ function insertJob(string $queue, int $availableAt, ?int $reservedAt = null, ?st
  */
 function useComposerLock(array $packages, array $devPackages = []): string
 {
-    $basePath = sys_get_temp_dir().'/pingpong-agent-'.Str::random(8);
+    $basePath = sys_get_temp_dir().'/waakr-agent-'.Str::random(8);
 
     mkdir($basePath);
 
@@ -196,7 +196,7 @@ function statLine(int $pid, string $name, int $utime, int $stime, int $started, 
 
 function fakeProc(array $processes): string
 {
-    $proc = sys_get_temp_dir().'/pingpong-proc-'.bin2hex(random_bytes(4));
+    $proc = sys_get_temp_dir().'/waakr-proc-'.bin2hex(random_bytes(4));
     mkdir($proc);
     file_put_contents("{$proc}/uptime", "5000.25 70000.00\n");
 

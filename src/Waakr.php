@@ -3,7 +3,6 @@
 namespace KobaltDigital\Waakr;
 
 use Closure;
-use KobaltDigital\PingPong\Metrics;
 
 /**
  * What an app calls to tell Waakr about itself.

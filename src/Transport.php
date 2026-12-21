@@ -1,6 +1,6 @@
 <?php
 
-namespace KobaltDigital\PingPong;
+namespace KobaltDigital\Waakr;
 
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Client\ConnectionException;
@@ -8,10 +8,10 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use KobaltDigital\PingPong\Delivery\Attempt;
-use KobaltDigital\PingPong\Delivery\Connectivity;
-use KobaltDigital\PingPong\Delivery\Failure;
-use KobaltDigital\PingPong\Delivery\Outcome;
+use KobaltDigital\Waakr\Delivery\Attempt;
+use KobaltDigital\Waakr\Delivery\Connectivity;
+use KobaltDigital\Waakr\Delivery\Failure;
+use KobaltDigital\Waakr\Delivery\Outcome;
 use Psr\Http\Message\RequestInterface;
 use Throwable;
 

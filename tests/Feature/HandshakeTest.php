@@ -4,10 +4,10 @@ use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use KobaltDigital\PingPong\Actions\SendHandshake;
-use KobaltDigital\PingPong\AgentVersion;
-use KobaltDigital\PingPong\Host;
-use KobaltDigital\PingPong\Tests\Fakes\FakeHost;
+use KobaltDigital\Waakr\Actions\SendHandshake;
+use KobaltDigital\Waakr\AgentVersion;
+use KobaltDigital\Waakr\Host;
+use KobaltDigital\Waakr\Tests\Fakes\FakeHost;
 
 const HANDSHAKE_URL = 'https://ping.waakr.com/api/agent/handshake';
 
@@ -17,7 +17,7 @@ function runningAgentVersion(string $version): void
 }
 
 it('sends no handshake without a key', function () {
-    config()->set('pingpong-agent.key', null);
+    config()->set('waakr-agent.key', null);
 
     Http::fake([HANDSHAKE_URL => Http::response()]);
 
@@ -27,7 +27,7 @@ it('sends no handshake without a key', function () {
 });
 
 it('sends no handshake while the app runs its unit tests', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     app()['env'] = 'testing';
 
@@ -39,7 +39,7 @@ it('sends no handshake while the app runs its unit tests', function () {
 });
 
 it('sends the handshake when the app terminates, not while it boots', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     Http::fake([HANDSHAKE_URL => Http::response()]);
 
@@ -51,7 +51,7 @@ it('sends the handshake when the app terminates, not while it boots', function (
 });
 
 it('sends a handshake shaped like the schema 1 fixture', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     runningAgentVersion('0.1.0');
 
@@ -62,7 +62,7 @@ it('sends a handshake shaped like the schema 1 fixture', function () {
     Http::assertSent(function (Request $request) {
         $payload = json_decode($request->body());
 
-        return $request->hasHeader('Authorization', 'Bearer pp_agent_test')
+        return $request->hasHeader('Authorization', 'Bearer waakr_agent_test')
             && payloadShape($payload) === payloadShape(payloadFixture('handshake'))
             && $payload->agent_version === '0.1.0'
             && $payload->php_version === PHP_VERSION
@@ -71,7 +71,7 @@ it('sends a handshake shaped like the schema 1 fixture', function () {
 });
 
 it('does not repeat a fresh handshake on the next request', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     runningAgentVersion('0.1.0');
 
@@ -85,7 +85,7 @@ it('does not repeat a fresh handshake on the next request', function () {
 
 it('refreshes the handshake after an hour even when its version has not changed', function () {
     $this->freezeTime();
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
     Http::fake([HANDSHAKE_URL => Http::response()]);
 
     app()->terminate();
@@ -99,7 +99,7 @@ it('refreshes the handshake after an hour even when its version has not changed'
 });
 
 it('does not let a legacy permanent handshake marker suppress a fresh report', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
     runningAgentVersion('v1.3.0');
     cache()->forever('pingpong-agent:handshake:v1.3.0', true);
     Http::fake([HANDSHAKE_URL => Http::response()]);
@@ -110,7 +110,7 @@ it('does not let a legacy permanent handshake marker suppress a fresh report', f
 });
 
 it('reports immediately when its destination changes', function (string $setting, string $value) {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
     Http::fake([
         HANDSHAKE_URL => Http::response(),
         'https://other.example.com/api/agent/handshake' => Http::response(),
@@ -122,12 +122,12 @@ it('reports immediately when its destination changes', function (string $setting
 
     Http::assertSentCount(2);
 })->with([
-    'monitor key' => ['pingpong-agent.key', 'pp_agent_another_monitor'],
-    'endpoint' => ['pingpong-agent.endpoint', 'https://other.example.com'],
+    'monitor key' => ['waakr-agent.key', 'waakr_agent_another_monitor'],
+    'endpoint' => ['waakr-agent.endpoint', 'https://other.example.com'],
 ]);
 
 it('sends a new handshake after the agent is upgraded', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     Http::fake([HANDSHAKE_URL => Http::response()]);
 
@@ -143,7 +143,7 @@ it('sends a new handshake after the agent is upgraded', function () {
 });
 
 it('retries a failed handshake after ten minutes, not on the next request', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     Http::fake([HANDSHAKE_URL => Http::sequence()->push(status: 500)->push()]);
 
@@ -160,7 +160,7 @@ it('retries a failed handshake after ten minutes, not on the next request', func
 });
 
 it('does not throw when the handshake times out', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     Http::fake([HANDSHAKE_URL => fn () => throw new ConnectionException('cURL error 28: Operation timed out')]);
 
@@ -168,7 +168,7 @@ it('does not throw when the handshake times out', function () {
 });
 
 it('does not throw when the cache is unavailable', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     $this->mock(Repository::class)->shouldReceive('has')->andThrow(new RuntimeException('Connection refused'));
 
@@ -178,7 +178,7 @@ it('does not throw when the cache is unavailable', function () {
 });
 
 it('leaves cores out when the host does not know', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     app()->instance(Host::class, new FakeHost(cores: null));
 

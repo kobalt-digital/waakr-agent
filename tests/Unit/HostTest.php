@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
-use KobaltDigital\PingPong\Host;
+use KobaltDigital\Waakr\Host;
 
 it('parses /proc/meminfo into bytes', function () {
     $contents = <<<'MEMINFO'
@@ -54,7 +54,7 @@ it('reads a load average on this machine or gives null', function () {
 });
 
 it('finds an executable on the PATH without running anything', function () {
-    $directory = sys_get_temp_dir().'/pingpong-bin-'.uniqid();
+    $directory = sys_get_temp_dir().'/waakr-bin-'.uniqid();
     mkdir($directory);
     touch("{$directory}/pm2");
     chmod("{$directory}/pm2", 0755);
@@ -73,7 +73,7 @@ it('gives no executable when it is not on the PATH', function () {
 });
 
 it('knows a pid file of a live process runs', function () {
-    $path = tempnam(sys_get_temp_dir(), 'pingpong-pid-');
+    $path = tempnam(sys_get_temp_dir(), 'waakr-pid-');
     file_put_contents($path, getmypid()."\n");
 
     try {
@@ -84,7 +84,7 @@ it('knows a pid file of a live process runs', function () {
 });
 
 it('knows a pid file that outlived its process does not run', function () {
-    $path = tempnam(sys_get_temp_dir(), 'pingpong-pid-');
+    $path = tempnam(sys_get_temp_dir(), 'waakr-pid-');
     file_put_contents($path, '99999999');
 
     try {
@@ -95,7 +95,7 @@ it('knows a pid file that outlived its process does not run', function () {
 })->skip(! is_dir('/proc') && ! function_exists('posix_kill'), 'Without /proc and ext-posix a pid file counts as running');
 
 it('knows a pid file without a pid does not run', function (string $contents) {
-    $path = tempnam(sys_get_temp_dir(), 'pingpong-pid-');
+    $path = tempnam(sys_get_temp_dir(), 'waakr-pid-');
     file_put_contents($path, $contents);
 
     try {
@@ -501,7 +501,7 @@ it('knows it runs in Kubernetes by the variable every pod gets', function () {
 });
 
 it('takes the fleet the app sets over the one it finds', function () {
-    config()->set('pingpong-agent.fleet', '  swarm:shop_web  ');
+    config()->set('waakr-agent.fleet', '  swarm:shop_web  ');
 
     expect(withEnv([Host::ECS_METADATA_VARIABLE => 'http://169.254.170.2/v4/abc'], fn () => (new Host)->fleet()))->toBe('swarm:shop_web');
 
@@ -509,7 +509,7 @@ it('takes the fleet the app sets over the one it finds', function () {
 });
 
 it('knows whether it may write to a socket, and when there is none', function () {
-    $path = tempnam(sys_get_temp_dir(), 'pingpong-sock-');
+    $path = tempnam(sys_get_temp_dir(), 'waakr-sock-');
 
     try {
         chmod($path, 0600);
@@ -522,7 +522,7 @@ it('knows whether it may write to a socket, and when there is none', function ()
 });
 
 it('reads files matching a pattern, sorted', function () {
-    $directory = sys_get_temp_dir().'/pingpong-conf-'.uniqid();
+    $directory = sys_get_temp_dir().'/waakr-conf-'.uniqid();
     mkdir($directory);
     file_put_contents("{$directory}/b.conf", '[program:b]');
     file_put_contents("{$directory}/a.conf", '[program:a]');

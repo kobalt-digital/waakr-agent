@@ -1,6 +1,6 @@
 <?php
 
-namespace KobaltDigital\PingPong;
+namespace KobaltDigital\Waakr;
 
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\Connection;

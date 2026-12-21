@@ -1,6 +1,6 @@
 <?php
 
-use KobaltDigital\PingPong\Signals;
+use KobaltDigital\Waakr\Signals;
 
 $legacy = config()->array('pingpong-agent', []);
 

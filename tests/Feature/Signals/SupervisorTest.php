@@ -3,9 +3,9 @@
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Process\FakeProcessResult;
 use Illuminate\Support\Facades\Process;
-use KobaltDigital\PingPong\Signals\Pm2;
-use KobaltDigital\PingPong\Signals\Supervisor;
-use KobaltDigital\PingPong\Tests\Fakes\FakeHost;
+use KobaltDigital\Waakr\Signals\Pm2;
+use KobaltDigital\Waakr\Signals\Supervisor;
+use KobaltDigital\Waakr\Tests\Fakes\FakeHost;
 use Symfony\Component\Process\Exception\ProcessTimedOutException as SymfonyProcessTimedOutException;
 use Symfony\Component\Process\Process as SymfonyProcess;
 
@@ -118,7 +118,7 @@ it('reports output without a process line as an error', function () {
     ]);
 });
 
-it('reports an error printed only to stderr, cut to what PingPong stores', function () {
+it('reports an error printed only to stderr, cut to what Waakr stores', function () {
     Process::fake(['*' => Process::result(errorOutput: "error: <class 'PermissionError'>, ".str_repeat('x', 300)."\n", exitCode: 2)]);
 
     $error = supervisorSignal()->collect()['error'];
@@ -172,7 +172,7 @@ it('keeps at most a hundred processes, in supervisor order', function () {
         ->and(end($processes)['name'])->toBe('worker-021');
 });
 
-it('cuts a name to what PingPong stores', function () {
+it('cuts a name to what Waakr stores', function () {
     supervisorStatus(str_repeat('a', 300).'   RUNNING   pid 1, uptime 0:00:01');
 
     expect(supervisorSignal()->collect()['processes'][0]['name'])->toBe(str_repeat('a', Supervisor::MAX_LENGTH));
@@ -358,7 +358,7 @@ it('sends only what an own process runs, never its command line', function (stri
 ]);
 
 it('is configured by default after pm2', function () {
-    $signals = config('pingpong-agent.signals');
+    $signals = config('waakr-agent.signals');
 
     expect(array_search(Supervisor::class, $signals, true))
         ->toBe(array_search(Pm2::class, $signals, true) + 1);

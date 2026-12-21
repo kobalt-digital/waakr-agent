@@ -1,9 +1,9 @@
 <?php
 
-namespace KobaltDigital\PingPong\Delivery;
+namespace KobaltDigital\Waakr\Delivery;
 
 use Closure;
-use KobaltDigital\PingPong\Server;
+use KobaltDigital\Waakr\Server;
 use RuntimeException;
 
 /**

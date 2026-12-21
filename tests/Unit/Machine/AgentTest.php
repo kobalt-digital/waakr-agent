@@ -1,17 +1,17 @@
 <?php
 
-use KobaltDigital\PingPong\Host;
-use KobaltDigital\PingPong\Machine\Agent;
-use KobaltDigital\PingPong\Machine\AptHistory;
-use KobaltDigital\PingPong\Machine\Client;
-use KobaltDigital\PingPong\Machine\Config;
-use KobaltDigital\PingPong\Machine\PackageLog;
-use KobaltDigital\PingPong\Machine\ProcessReport;
-use KobaltDigital\PingPong\Machine\ProcessTable;
-use KobaltDigital\PingPong\Machine\Runner;
-use KobaltDigital\PingPong\Machine\State;
-use KobaltDigital\PingPong\Machine\Users;
-use KobaltDigital\PingPong\Machine\Vitals;
+use KobaltDigital\Waakr\Host;
+use KobaltDigital\Waakr\Machine\Agent;
+use KobaltDigital\Waakr\Machine\AptHistory;
+use KobaltDigital\Waakr\Machine\Client;
+use KobaltDigital\Waakr\Machine\Config;
+use KobaltDigital\Waakr\Machine\PackageLog;
+use KobaltDigital\Waakr\Machine\ProcessReport;
+use KobaltDigital\Waakr\Machine\ProcessTable;
+use KobaltDigital\Waakr\Machine\Runner;
+use KobaltDigital\Waakr\Machine\State;
+use KobaltDigital\Waakr\Machine\Users;
+use KobaltDigital\Waakr\Machine\Vitals;
 
 /** Keeps what the agent posts, and answers with the given status and body. */
 class RecordingClient extends Client
@@ -21,7 +21,7 @@ class RecordingClient extends Client
 
     public function __construct(private int $status = 200, private array $body = ['status' => 'recorded'])
     {
-        parent::__construct(new Config('https://pingpong.test', 'pp_machine_test', sys_get_temp_dir()), 'test');
+        parent::__construct(new Config('https://waakr.test', 'waakr_machine_test', sys_get_temp_dir()), 'test');
     }
 
     public function post(string $path, array $payload): ?array
@@ -45,7 +45,7 @@ function machineAgent(RecordingClient $client, string $stateDirectory, ?string $
     $proc ??= fakeProc([10 => ['stat' => statLine(10, 'php', 100, 0, 100, 10)]]);
 
     return new Agent(
-        new Config('https://pingpong.test', 'pp_machine_test', $stateDirectory, $system),
+        new Config('https://waakr.test', 'waakr_machine_test', $stateDirectory, $system),
         $client,
         new State($stateDirectory),
         $oomJournal === null ? new Vitals(new Host, $runner) : new Vitals(new Host, $runner, $oomJournal),
@@ -58,7 +58,7 @@ function machineAgent(RecordingClient $client, string $stateDirectory, ?string $
 
 function stateDirectory(): string
 {
-    return sys_get_temp_dir().'/pingpong-machine-'.bin2hex(random_bytes(4));
+    return sys_get_temp_dir().'/waakr-machine-'.bin2hex(random_bytes(4));
 }
 
 it('sends who it is, the machine and its processes in one tick', function () {
@@ -159,11 +159,11 @@ it('measures the CPU of the second tick against the first', function () {
         ->and($client->posts[1]['payload']['processes']['cpu_seconds_total'])->toBe(6.0);
 });
 
-it('says so when PingPong refused the tick', function () {
+it('says so when Waakr refused the tick', function () {
     expect(machineAgent(new RecordingClient(401, ['message' => 'Unknown key']), stateDirectory())->tick())->toBeFalse();
 });
 
-it('tells PingPong in the first tick that gets through how long it could not reach it, and why', function () {
+it('tells Waakr in the first tick that gets through how long it could not reach it, and why', function () {
     $state = stateDirectory();
 
     machineAgent(new RecordingClient(0), $state)->tick(1000.0);
@@ -181,7 +181,7 @@ it('tells PingPong in the first tick that gets through how long it could not rea
     ])->and($client->posts[1]['payload']['connectivity'])->toBeNull();
 });
 
-it('counts a tick PingPong refused as reached', function () {
+it('counts a tick Waakr refused as reached', function () {
     $state = stateDirectory();
 
     machineAgent(new RecordingClient(422), $state)->tick(1000.0);
@@ -387,7 +387,7 @@ it('remains backward compatible when the server omits watch_users and watch_proc
         ->and((new State($state))->get('watch_processes'))->toBe([]);
 });
 
-it('sends the Package changes once PingPong took them, and the same batch again after a refused tick', function () {
+it('sends the Package changes once Waakr took them, and the same batch again after a refused tick', function () {
     $state = stateDirectory();
     mkdir($state);
     $dpkgLog = "{$state}/dpkg.log";

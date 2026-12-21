@@ -1,12 +1,12 @@
 <?php
 
-namespace KobaltDigital\PingPong\Signals;
+namespace KobaltDigital\Waakr\Signals;
 
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Process;
-use KobaltDigital\PingPong\Contracts\Collector;
-use KobaltDigital\PingPong\Host;
+use KobaltDigital\Waakr\Contracts\Collector;
+use KobaltDigital\Waakr\Host;
 
 /**
  * Every process PM2 runs for the scheduler's user. Left out when PM2 is not
