@@ -4,6 +4,13 @@ use KobaltDigital\Waakr\Signals;
 
 $legacy = config()->array('pingpong-agent', []);
 
+// Older published configs include a production fallback even when no
+// endpoint was set. Keep explicit environment values and custom routes.
+$endpoint = $legacy['endpoint'] ?? null;
+if (is_string($endpoint) && in_array(rtrim($endpoint, '/'), ['https://pingpong.kobaltdigital.nl', 'https://api.waakr.com'], true)) {
+    $endpoint = null;
+}
+
 return [
 
     /*
@@ -16,7 +23,7 @@ return [
      * Where Waakr lives. Only change this to point an app at a local or
      * staging Waakr.
      */
-    'endpoint' => env('WAAKR_ENDPOINT', $legacy['endpoint'] ?? env('PINGPONG_ENDPOINT', 'https://ping.waakr.com')),
+    'endpoint' => env('WAAKR_ENDPOINT', $endpoint ?? env('PINGPONG_ENDPOINT', 'https://ping.waakr.com')),
 
     /*
      * The Agent key of this app's Monitor, shown once when it is created in

@@ -142,15 +142,16 @@ class Cache implements Collector
     private function probe(): array
     {
         $probe = Str::random(16);
+        $key = "waakr-agent:cache-probe:{$probe}";
 
         $startedAt = hrtime(true);
 
         try {
-            $this->cache->put("pingpong-agent:cache-probe:{$probe}", $probe, self::PROBE_SECONDS);
+            $this->cache->put($key, $probe, self::PROBE_SECONDS);
 
-            $readBack = $this->cache->get("pingpong-agent:cache-probe:{$probe}");
+            $readBack = $this->cache->get($key);
 
-            $this->cache->forget("pingpong-agent:cache-probe:{$probe}");
+            $this->cache->forget($key);
         } catch (Throwable $exception) {
             return $this->unreachable($exception->getMessage());
         }

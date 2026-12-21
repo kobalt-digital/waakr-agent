@@ -17,7 +17,7 @@ use Throwable;
  */
 class DatabaseProbe
 {
-    public const CONNECTION_NAME = 'pingpong-agent';
+    public const CONNECTION_NAME = 'waakr-agent';
 
     public const CONNECT_TIMEOUT_SECONDS = 2;
 

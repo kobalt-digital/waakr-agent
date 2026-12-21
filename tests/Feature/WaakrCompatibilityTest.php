@@ -15,6 +15,25 @@ use KobaltDigital\Waakr\Metrics;
 use KobaltDigital\Waakr\Signals\AppState;
 use KobaltDigital\Waakr\WaakrServiceProvider;
 
+it('updates inherited production defaults without overriding explicit destinations', function (?string $published, ?string $legacy, ?string $current, string $expected): void {
+    config()->set('pingpong-agent', ['endpoint' => $published, 'enabled' => false, 'key' => 'existing']);
+
+    $settings = withEnv([
+        'PINGPONG_ENDPOINT' => $legacy,
+        'WAAKR_ENDPOINT' => $current,
+    ], fn () => require __DIR__.'/../../config/waakr-agent.php');
+
+    expect($settings)->toMatchArray(['endpoint' => $expected, 'enabled' => false, 'key' => 'existing']);
+})->with([
+    'new install' => [null, null, null, 'https://ping.waakr.com'],
+    'original published default' => ['https://pingpong.kobaltdigital.nl', null, null, 'https://ping.waakr.com'],
+    'previous API default' => ['https://api.waakr.com/', null, null, 'https://ping.waakr.com'],
+    'explicit original address' => ['https://pingpong.kobaltdigital.nl', 'https://pingpong.kobaltdigital.nl', null, 'https://pingpong.kobaltdigital.nl'],
+    'explicit staging address' => ['https://pingpong.kobaltdigital.nl', 'https://staging.example', null, 'https://staging.example'],
+    'published custom path' => ['https://api.waakr.com/custom', 'https://other.example', null, 'https://api.waakr.com/custom'],
+    'Waakr override' => ['https://custom.example', 'https://other.example', 'https://new.example', 'https://new.example'],
+]);
+
 it('discovers the Waakr provider and schedules just one tick with both provider names', function (): void {
     $manifest = json_decode(file_get_contents(__DIR__.'/../../composer.json'), true);
     expect($manifest['extra']['laravel']['providers'])->toBe([WaakrServiceProvider::class]);

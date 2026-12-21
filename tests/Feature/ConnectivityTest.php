@@ -179,7 +179,7 @@ it('never reports the gap ending before it started, when the clock went back', f
 it('keeps the state in a file per server under storage', function () {
     app(Connectivity::class)->recordFailure(new Failure(FailureKind::CONNECT, 'cURL error 7: Failed to connect'));
 
-    expect(storage_path('framework/pingpong-agent/'.gethostname().'/connectivity.json'))->toBeFile()
+    expect(storage_path('framework/waakr-agent/'.gethostname().'/connectivity.json'))->toBeFile()
         ->and((new Connectivity)->report())->toMatchArray(['failed_attempts' => 1]);
 });
 

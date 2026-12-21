@@ -59,7 +59,7 @@ function checkInPayload(string $runId, string $signal = 'start'): array
 
 function outboxDirectory(): string
 {
-    return storage_path('framework/pingpong-agent/'.gethostname());
+    return storage_path('framework/waakr-agent/'.gethostname());
 }
 
 function runTask(): void
@@ -72,6 +72,24 @@ function runTask(): void
 
     event(new ScheduledTaskFinished($task, 0.5));
 }
+
+it('replays a pending Check-in from an existing installation exactly once', function (): void {
+    $legacy = storage_path('framework/pingpong-agent/'.gethostname());
+    mkdir($legacy, 0700, true);
+    file_put_contents("{$legacy}/outbox.json", json_encode(['entries' => [[
+        'id' => 'queued',
+        'queued_at' => now()->timestamp,
+        'payload' => checkInPayload('existing'),
+    ]]]));
+    Http::fake([OUTBOX_TICK_URL => Http::response(), OUTBOX_CHECK_IN_URL => Http::response()]);
+
+    app(SendTick::class)->execute();
+    app(SendTick::class)->execute();
+
+    expect(array_column(receivedCheckIns(), 'run_id'))->toBe(['existing'])
+        ->and(file_get_contents("{$legacy}/outbox.json"))->toBe('')
+        ->and(is_dir(outboxDirectory()))->toBeFalse();
+});
 
 it('keeps a Check-in that did not reach Waakr, with its run id and the time it happened', function () {
     Http::fake([OUTBOX_CHECK_IN_URL => Http::failedConnection('cURL error 28: Resolving timed out after 5000 milliseconds')]);
