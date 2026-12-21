@@ -3,13 +3,13 @@
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use KobaltDigital\PingPong\Actions\CollectSignals;
-use KobaltDigital\PingPong\Contracts\Collector;
-use KobaltDigital\PingPong\Contracts\MachineSignal;
-use KobaltDigital\PingPong\Host;
+use KobaltDigital\Waakr\Actions\CollectSignals;
+use KobaltDigital\Waakr\Contracts\Collector;
+use KobaltDigital\Waakr\Contracts\MachineSignal;
+use KobaltDigital\Waakr\Host;
 
 it('reports invalid signal configuration without breaking the tick', function () {
-    config()->set('pingpong-agent.signals', 'invalid');
+    config()->set('waakr-agent.signals', 'invalid');
     Log::spy();
 
     expect(app(CollectSignals::class)->execute())->toBe([]);
@@ -18,7 +18,7 @@ it('reports invalid signal configuration without breaking the tick', function ()
 });
 
 it('skips invalid collector entries while keeping valid signals', function () {
-    config()->set('pingpong-agent.signals', [42, stdClass::class, 'MissingCollector', AlwaysOne::class]);
+    config()->set('waakr-agent.signals', [42, stdClass::class, 'MissingCollector', AlwaysOne::class]);
     Log::spy();
 
     expect(app(CollectSignals::class)->execute())->toBe(['one' => ['value' => 1]]);
@@ -27,7 +27,7 @@ it('skips invalid collector entries while keeping valid signals', function () {
 });
 
 it('reports an invalid container binding without losing other signals', function () {
-    config()->set('pingpong-agent.signals', [AlwaysOne::class, AlwaysNull::class]);
+    config()->set('waakr-agent.signals', [AlwaysOne::class, AlwaysNull::class]);
     app()->bind(AlwaysNull::class, fn () => new stdClass);
     Log::spy();
 
@@ -37,21 +37,21 @@ it('reports an invalid container binding without losing other signals', function
 });
 
 it('leaves the machine out on a machine of its own, where the machine agent reads it', function () {
-    config()->set('pingpong-agent.signals', [AlwaysOne::class, MachineLoad::class]);
+    config()->set('waakr-agent.signals', [AlwaysOne::class, MachineLoad::class]);
 
     expect(withEnv([Host::ECS_METADATA_VARIABLE => null], fn () => app(CollectSignals::class)->execute()))
         ->toBe(['one' => ['value' => 1]]);
 });
 
 it('still reads the machine inside an ECS task, which cannot run the machine agent', function () {
-    config()->set('pingpong-agent.signals', [AlwaysOne::class, MachineLoad::class]);
+    config()->set('waakr-agent.signals', [AlwaysOne::class, MachineLoad::class]);
 
     expect(withEnv([Host::ECS_METADATA_VARIABLE => 'http://169.254.170.2/v4/abc'], fn () => app(CollectSignals::class)->execute()))
         ->toBe(['one' => ['value' => 1], 'load' => ['1m' => 0.5]]);
 });
 
 it('leaves the machine out in a Kubernetes pod, whose node other apps share', function () {
-    config()->set('pingpong-agent.signals', [AlwaysOne::class, MachineLoad::class]);
+    config()->set('waakr-agent.signals', [AlwaysOne::class, MachineLoad::class]);
 
     expect(withEnv([Host::ECS_METADATA_VARIABLE => null, Host::KUBERNETES_VARIABLE => '10.96.0.1'], fn () => app(CollectSignals::class)->execute()))
         ->toBe(['one' => ['value' => 1]]);
@@ -123,19 +123,19 @@ class NameThrows implements Collector
 }
 
 it('collects every configured collector by name', function () {
-    config()->set('pingpong-agent.signals', [AlwaysOne::class]);
+    config()->set('waakr-agent.signals', [AlwaysOne::class]);
 
     expect(app(CollectSignals::class)->execute())->toBe(['one' => ['value' => 1]]);
 });
 
 it('omits a collector that returns null', function () {
-    config()->set('pingpong-agent.signals', [AlwaysOne::class, AlwaysNull::class]);
+    config()->set('waakr-agent.signals', [AlwaysOne::class, AlwaysNull::class]);
 
     expect(app(CollectSignals::class)->execute())->toBe(['one' => ['value' => 1]]);
 });
 
 it('logs and skips a collector that throws, keeping the others', function () {
-    config()->set('pingpong-agent.signals', [AlwaysThrows::class, AlwaysOne::class]);
+    config()->set('waakr-agent.signals', [AlwaysThrows::class, AlwaysOne::class]);
 
     Log::shouldReceive('warning')
         ->once()
@@ -146,7 +146,7 @@ it('logs and skips a collector that throws, keeping the others', function () {
 });
 
 it('logs and skips a collector whose name throws', function () {
-    config()->set('pingpong-agent.signals', [NameThrows::class, AlwaysOne::class]);
+    config()->set('waakr-agent.signals', [NameThrows::class, AlwaysOne::class]);
 
     Log::shouldReceive('warning')
         ->once()
@@ -157,23 +157,23 @@ it('logs and skips a collector whose name throws', function () {
 });
 
 it('sends signals as an empty object when nothing was collected', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
-    config()->set('pingpong-agent.signals', [AlwaysNull::class]);
+    config()->set('waakr-agent.key', 'waakr_agent_test');
+    config()->set('waakr-agent.signals', [AlwaysNull::class]);
 
     Http::fake(['https://ping.waakr.com/api/agent/tick' => Http::response()]);
 
-    $this->artisan('pingpong:ping')->assertSuccessful();
+    $this->artisan('waakr:ping')->assertSuccessful();
 
     Http::assertSent(fn (Request $request) => str_contains($request->body(), '"signals":{}'));
 });
 
 it('sends collected signals in the tick', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
-    config()->set('pingpong-agent.signals', [AlwaysOne::class]);
+    config()->set('waakr-agent.key', 'waakr_agent_test');
+    config()->set('waakr-agent.signals', [AlwaysOne::class]);
 
     Http::fake(['https://ping.waakr.com/api/agent/tick' => Http::response()]);
 
-    $this->artisan('pingpong:ping')->assertSuccessful();
+    $this->artisan('waakr:ping')->assertSuccessful();
 
     Http::assertSent(fn (Request $request) => $request->data()['signals'] === ['one' => ['value' => 1]]);
 });

@@ -1,10 +1,10 @@
 <?php
 
-namespace KobaltDigital\PingPong\Signals;
+namespace KobaltDigital\Waakr\Signals;
 
 use Illuminate\Contracts\Cache\Repository;
-use KobaltDigital\PingPong\Contracts\MachineSignal;
-use KobaltDigital\PingPong\Host;
+use KobaltDigital\Waakr\Contracts\MachineSignal;
+use KobaltDigital\Waakr\Host;
 use Throwable;
 
 /**

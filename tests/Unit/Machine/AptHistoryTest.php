@@ -1,10 +1,10 @@
 <?php
 
-use KobaltDigital\PingPong\Machine\AptHistory;
+use KobaltDigital\Waakr\Machine\AptHistory;
 
 function aptHistoryDirectory(): string
 {
-    $directory = sys_get_temp_dir().'/pingpong-apt-'.bin2hex(random_bytes(4));
+    $directory = sys_get_temp_dir().'/waakr-apt-'.bin2hex(random_bytes(4));
     mkdir($directory);
 
     return $directory;

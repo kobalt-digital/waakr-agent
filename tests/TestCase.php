@@ -1,16 +1,16 @@
 <?php
 
-namespace KobaltDigital\PingPong\Tests;
+namespace KobaltDigital\Waakr\Tests;
 
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
-use KobaltDigital\PingPong\Host;
-use KobaltDigital\PingPong\InstalledPackages;
-use KobaltDigital\PingPong\PingPongServiceProvider;
-use KobaltDigital\PingPong\Tests\Fakes\FakeHost;
-use KobaltDigital\PingPong\Tests\Fakes\FakeInstalledPackages;
+use KobaltDigital\Waakr\Host;
+use KobaltDigital\Waakr\InstalledPackages;
+use KobaltDigital\Waakr\Tests\Fakes\FakeHost;
+use KobaltDigital\Waakr\Tests\Fakes\FakeInstalledPackages;
+use KobaltDigital\Waakr\WaakrServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
 
 class TestCase extends Orchestra
@@ -33,7 +33,7 @@ class TestCase extends Orchestra
      */
     private function useTemporaryStorage(): void
     {
-        $storagePath = sys_get_temp_dir().'/pingpong-agent-storage-'.Str::random(8);
+        $storagePath = sys_get_temp_dir().'/waakr-agent-storage-'.Str::random(8);
 
         $this->app->useStoragePath($storagePath);
 
@@ -43,7 +43,7 @@ class TestCase extends Orchestra
     protected function getPackageProviders($app): array
     {
         return [
-            PingPongServiceProvider::class,
+            WaakrServiceProvider::class,
         ];
     }
 

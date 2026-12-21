@@ -1,11 +1,11 @@
 <?php
 
-use KobaltDigital\PingPong\Machine\AptHistory;
-use KobaltDigital\PingPong\Machine\PackageLog;
+use KobaltDigital\Waakr\Machine\AptHistory;
+use KobaltDigital\Waakr\Machine\PackageLog;
 
 function packageLogDirectory(): string
 {
-    $directory = sys_get_temp_dir().'/pingpong-dpkg-'.bin2hex(random_bytes(4));
+    $directory = sys_get_temp_dir().'/waakr-dpkg-'.bin2hex(random_bytes(4));
     mkdir($directory);
 
     return $directory;

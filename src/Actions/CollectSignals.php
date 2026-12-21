@@ -1,14 +1,14 @@
 <?php
 
-namespace KobaltDigital\PingPong\Actions;
+namespace KobaltDigital\Waakr\Actions;
 
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Log;
-use KobaltDigital\PingPong\Configuration;
-use KobaltDigital\PingPong\Contracts\Collector;
-use KobaltDigital\PingPong\Contracts\MachineSignal;
-use KobaltDigital\PingPong\Host;
-use KobaltDigital\PingPong\Metrics;
+use KobaltDigital\Waakr\Configuration;
+use KobaltDigital\Waakr\Contracts\Collector;
+use KobaltDigital\Waakr\Contracts\MachineSignal;
+use KobaltDigital\Waakr\Host;
+use KobaltDigital\Waakr\Metrics;
 use Throwable;
 use UnexpectedValueException;
 

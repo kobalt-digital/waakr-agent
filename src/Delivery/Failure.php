@@ -1,6 +1,6 @@
 <?php
 
-namespace KobaltDigital\PingPong\Delivery;
+namespace KobaltDigital\Waakr\Delivery;
 
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Exception\InvalidArgumentException as InvalidRequestException;

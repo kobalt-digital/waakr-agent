@@ -2,7 +2,7 @@
 
 use Illuminate\Config\Repository;
 use Illuminate\Database\MySqlConnection;
-use KobaltDigital\PingPong\DatabaseProbe;
+use KobaltDigital\Waakr\DatabaseProbe;
 
 it('reports malformed database configuration without connecting', function (string $key, mixed $value) {
     $configuration = new Repository(config()->all());

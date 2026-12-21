@@ -1,6 +1,6 @@
 <?php
 
-namespace KobaltDigital\PingPong\Delivery;
+namespace KobaltDigital\Waakr\Delivery;
 
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Log;

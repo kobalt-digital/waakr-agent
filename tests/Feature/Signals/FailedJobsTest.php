@@ -4,8 +4,8 @@ use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use KobaltDigital\PingPong\Server;
-use KobaltDigital\PingPong\Signals\FailedJobs;
+use KobaltDigital\Waakr\Server;
+use KobaltDigital\Waakr\Signals\FailedJobs;
 
 it('reports nonnumeric failed-job ids without changing the previous mark', function () {
     Schema::create('malformed_failed_jobs', function (Blueprint $table) {
@@ -101,14 +101,14 @@ it('reports failed jobs that are not stored in the database as a fact', function
 });
 
 it('reports an unreachable database as a fact', function () {
-    config()->set('database.connections.testing.database', '/nonexistent/pingpong.sqlite');
+    config()->set('database.connections.testing.database', '/nonexistent/waakr.sqlite');
 
     DB::purge();
 
     $signal = app(FailedJobs::class)->collect();
 
     expect($signal['new'])->toBeNull()
-        ->and($signal['error'])->toContain('pingpong.sqlite');
+        ->and($signal['error'])->toContain('waakr.sqlite');
 });
 
 it('reports an unreachable cache as a fact', function () {

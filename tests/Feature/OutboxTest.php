@@ -6,17 +6,17 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use KobaltDigital\PingPong\Actions\FlushOutbox;
-use KobaltDigital\PingPong\Actions\SendTick;
-use KobaltDigital\PingPong\Delivery\Outbox;
-use KobaltDigital\PingPong\Jobs\ReportQueueCanary;
-use KobaltDigital\PingPong\Transport;
+use KobaltDigital\Waakr\Actions\FlushOutbox;
+use KobaltDigital\Waakr\Actions\SendTick;
+use KobaltDigital\Waakr\Delivery\Outbox;
+use KobaltDigital\Waakr\Jobs\ReportQueueCanary;
+use KobaltDigital\Waakr\Transport;
 
 const OUTBOX_CHECK_IN_URL = 'https://ping.waakr.com/api/agent/check-in';
 const OUTBOX_TICK_URL = 'https://ping.waakr.com/api/agent/tick';
 
 beforeEach(function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 });
 
 /**
@@ -59,7 +59,7 @@ function checkInPayload(string $runId, string $signal = 'start'): array
 
 function outboxDirectory(): string
 {
-    return storage_path('framework/pingpong-agent/'.gethostname());
+    return storage_path('framework/waakr-agent/'.gethostname());
 }
 
 function runTask(): void
@@ -73,7 +73,25 @@ function runTask(): void
     event(new ScheduledTaskFinished($task, 0.5));
 }
 
-it('keeps a Check-in that did not reach PingPong, with its run id and the time it happened', function () {
+it('replays a pending Check-in from an existing installation exactly once', function (): void {
+    $legacy = storage_path('framework/pingpong-agent/'.gethostname());
+    mkdir($legacy, 0700, true);
+    file_put_contents("{$legacy}/outbox.json", json_encode(['entries' => [[
+        'id' => 'queued',
+        'queued_at' => now()->timestamp,
+        'payload' => checkInPayload('existing'),
+    ]]]));
+    Http::fake([OUTBOX_TICK_URL => Http::response(), OUTBOX_CHECK_IN_URL => Http::response()]);
+
+    app(SendTick::class)->execute();
+    app(SendTick::class)->execute();
+
+    expect(array_column(receivedCheckIns(), 'run_id'))->toBe(['existing'])
+        ->and(file_get_contents("{$legacy}/outbox.json"))->toBe('')
+        ->and(is_dir(outboxDirectory()))->toBeFalse();
+});
+
+it('keeps a Check-in that did not reach Waakr, with its run id and the time it happened', function () {
     Http::fake([OUTBOX_CHECK_IN_URL => Http::failedConnection('cURL error 28: Resolving timed out after 5000 milliseconds')]);
 
     Date::setTestNow(Date::parse('2026-11-12 09:42:07.250', 'UTC'));
@@ -87,7 +105,7 @@ it('keeps a Check-in that did not reach PingPong, with its run id and the time i
         ->and($success)->toMatchArray(['signal' => 'success', 'run_id' => $start['run_id']]);
 });
 
-it('keeps a Check-in PingPong failed to handle or rate limited', function (int $status) {
+it('keeps a Check-in Waakr failed to handle or rate limited', function (int $status) {
     Http::fake([OUTBOX_CHECK_IN_URL => Http::response(status: $status)]);
 
     runTask();
@@ -95,7 +113,7 @@ it('keeps a Check-in PingPong failed to handle or rate limited', function (int $
     expect(queuedCheckIns())->toHaveCount(2);
 })->with([500, 502, 503, 429]);
 
-it('drops a Check-in PingPong rejected, as before', function (int $status) {
+it('drops a Check-in Waakr rejected, as before', function (int $status) {
     Http::fake([OUTBOX_CHECK_IN_URL => Http::response(status: $status)]);
 
     runTask();
@@ -183,7 +201,7 @@ it('stops replaying at the first Check-in that does not get through, and keeps i
     expect(array_column(queuedCheckIns(), 'run_id'))->toBe(['run-2', 'run-3', 'run-4']);
 });
 
-it('drops a replayed Check-in PingPong rejects and goes on with the next', function () {
+it('drops a replayed Check-in Waakr rejects and goes on with the next', function () {
     app(Outbox::class)->push(checkInPayload('run-1'));
     app(Outbox::class)->push(checkInPayload('run-2'));
 
@@ -305,7 +323,7 @@ it('logs dropping again only after the outbox emptied', function () {
     Log::shouldHaveReceived('warning')->twice()->withArgs(fn (string $message) => str_contains($message, 'dropped'));
 });
 
-it('tells PingPong in every tick how many Check-ins wait in the outbox, counted before this tick replays any', function () {
+it('tells Waakr in every tick how many Check-ins wait in the outbox, counted before this tick replays any', function () {
     foreach (['run-1', 'run-2', 'run-3'] as $runId) {
         app(Outbox::class)->push(checkInPayload($runId));
     }

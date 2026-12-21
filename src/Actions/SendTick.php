@@ -1,16 +1,16 @@
 <?php
 
-namespace KobaltDigital\PingPong\Actions;
+namespace KobaltDigital\Waakr\Actions;
 
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Date;
-use KobaltDigital\PingPong\DeliveredHashes;
-use KobaltDigital\PingPong\Delivery\Connectivity;
-use KobaltDigital\PingPong\Delivery\Outbox;
-use KobaltDigital\PingPong\Inventory;
-use KobaltDigital\PingPong\Scheduling\ScheduleManifest;
-use KobaltDigital\PingPong\TickInterval;
-use KobaltDigital\PingPong\Transport;
+use KobaltDigital\Waakr\DeliveredHashes;
+use KobaltDigital\Waakr\Delivery\Connectivity;
+use KobaltDigital\Waakr\Delivery\Outbox;
+use KobaltDigital\Waakr\Inventory;
+use KobaltDigital\Waakr\Scheduling\ScheduleManifest;
+use KobaltDigital\Waakr\TickInterval;
+use KobaltDigital\Waakr\Transport;
 use stdClass;
 use Throwable;
 

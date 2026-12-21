@@ -1,17 +1,17 @@
 <?php
 
-use KobaltDigital\PingPong\Machine\Client;
-use KobaltDigital\PingPong\Machine\Config;
+use KobaltDigital\Waakr\Machine\Client;
+use KobaltDigital\Waakr\Machine\Config;
 
 /**
- * A PingPong that writes down the request it got and answers with the
+ * A Waakr that writes down the request it got and answers with the
  * status the path names: `/201` answers 201.
  *
  * @return array{url: string, requests: string, stop: Closure}
  */
-function fakePingPong(): array
+function fakeWaakr(): array
 {
-    $directory = sys_get_temp_dir().'/pingpong-fake-'.bin2hex(random_bytes(4));
+    $directory = sys_get_temp_dir().'/waakr-fake-'.bin2hex(random_bytes(4));
     mkdir($directory);
     file_put_contents("{$directory}/router.php", <<<'PHP'
     <?php
@@ -55,19 +55,19 @@ function fakePingPong(): array
 }
 
 it('posts JSON with the machine key and reads the answer', function (bool $useCurl) {
-    $pingPong = fakePingPong();
+    $waakr = fakeWaakr();
 
     try {
-        $client = new Client(new Config($pingPong['url'], 'pp_machine_secret', sys_get_temp_dir()), 'pingpong-machine/test', $useCurl);
+        $client = new Client(new Config($waakr['url'], 'waakr_machine_secret', sys_get_temp_dir()), 'waakr-machine/test', $useCurl);
 
         $answer = $client->post('201', ['server' => 'web-1']);
-        $request = json_decode(trim(file_get_contents($pingPong['requests'])), true);
+        $request = json_decode(trim(file_get_contents($waakr['requests'])), true);
 
         expect($answer)->toBe(['status' => 201, 'body' => ['status' => 'recorded']])
-            ->and($request)->toBe(['uri' => '/201', 'authorization' => 'Bearer pp_machine_secret', 'body' => ['server' => 'web-1']])
+            ->and($request)->toBe(['uri' => '/201', 'authorization' => 'Bearer waakr_machine_secret', 'body' => ['server' => 'web-1']])
             ->and($client->post('422', [])['status'])->toBe(422);
     } finally {
-        ($pingPong['stop'])();
+        ($waakr['stop'])();
     }
 })->with([
     'curl' => [true],
@@ -75,22 +75,22 @@ it('posts JSON with the machine key and reads the answer', function (bool $useCu
 ]);
 
 it('never follows a redirect with the key', function (bool $useCurl) {
-    $pingPong = fakePingPong();
+    $waakr = fakeWaakr();
 
     try {
-        $client = new Client(new Config($pingPong['url'], 'pp_machine_secret', sys_get_temp_dir()), 'pingpong-machine/test', $useCurl);
+        $client = new Client(new Config($waakr['url'], 'waakr_machine_secret', sys_get_temp_dir()), 'waakr-machine/test', $useCurl);
 
         expect($client->post('redirect', [])['status'])->toBe(302);
     } finally {
-        ($pingPong['stop'])();
+        ($waakr['stop'])();
     }
 })->with([
     'curl' => [true],
     'stream' => [false],
 ]);
 
-it('gives nothing when PingPong cannot be reached, and says why', function (bool $useCurl, string $error) {
-    $client = new Client(new Config('http://127.0.0.1:1', 'k', sys_get_temp_dir()), 'pingpong-machine/test', $useCurl);
+it('gives nothing when Waakr cannot be reached, and says why', function (bool $useCurl, string $error) {
+    $client = new Client(new Config('http://127.0.0.1:1', 'k', sys_get_temp_dir()), 'waakr-machine/test', $useCurl);
 
     expect($client->post('api/machine/tick', []))->toBeNull()
         ->and($client->lastError)->toBe($error);

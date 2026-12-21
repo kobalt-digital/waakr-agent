@@ -1,9 +1,9 @@
 <?php
 
-namespace KobaltDigital\PingPong\Signals;
+namespace KobaltDigital\Waakr\Signals;
 
-use KobaltDigital\PingPong\Contracts\Collector;
-use KobaltDigital\PingPong\DatabaseProbe;
+use KobaltDigital\Waakr\Contracts\Collector;
+use KobaltDigital\Waakr\DatabaseProbe;
 use Throwable;
 
 class Database implements Collector

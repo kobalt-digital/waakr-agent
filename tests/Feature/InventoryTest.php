@@ -1,12 +1,12 @@
 <?php
 
 use Illuminate\Support\Facades\Http;
-use KobaltDigital\PingPong\Inventory;
+use KobaltDigital\Waakr\Inventory;
 
 const INVENTORY_TICK_URL = 'https://ping.waakr.com/api/agent/tick';
 
 beforeEach(function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 });
 
 /**
@@ -40,7 +40,7 @@ it('reports the php and laravel versions and the locked packages, sorted by name
 });
 
 it('reports a missing composer.lock as a fact', function () {
-    app()->setBasePath(sys_get_temp_dir().'/pingpong-agent-missing');
+    app()->setBasePath(sys_get_temp_dir().'/waakr-agent-missing');
 
     expect(app(Inventory::class)->collect())->toBe([
         'php_version' => PHP_VERSION,
@@ -97,7 +97,7 @@ it('sends the inventory with the first tick', function () {
 
     Http::fake([INVENTORY_TICK_URL => Http::response()]);
 
-    $this->artisan('pingpong:ping');
+    $this->artisan('waakr:ping');
 
     expect(sentInventoryTicks()[0]['inventory_hash'])->toBeString()->toHaveLength(64)
         ->and(sentInventoryTicks()[0]['inventory']['packages'])->toBe([
@@ -110,8 +110,8 @@ it('sends no inventory while the lock is unchanged', function () {
 
     Http::fake([INVENTORY_TICK_URL => Http::response()]);
 
-    $this->artisan('pingpong:ping');
-    $this->artisan('pingpong:ping');
+    $this->artisan('waakr:ping');
+    $this->artisan('waakr:ping');
 
     [$first, $second] = sentInventoryTicks();
 
@@ -124,12 +124,12 @@ it('sends the inventory once after the lock changes', function () {
 
     Http::fake([INVENTORY_TICK_URL => Http::response()]);
 
-    $this->artisan('pingpong:ping');
+    $this->artisan('waakr:ping');
 
     writeComposerLock($basePath, ['laravel/framework' => 'v13.3.0']);
 
-    $this->artisan('pingpong:ping');
-    $this->artisan('pingpong:ping');
+    $this->artisan('waakr:ping');
+    $this->artisan('waakr:ping');
 
     [, $changed, $unchanged] = sentInventoryTicks();
 
@@ -142,13 +142,13 @@ it('sends the inventory again when the tick that carried it was not delivered', 
 
     Http::fake([INVENTORY_TICK_URL => Http::sequence()->push(status: 500)->push()]);
 
-    $this->artisan('pingpong:ping');
-    $this->artisan('pingpong:ping');
+    $this->artisan('waakr:ping');
+    $this->artisan('waakr:ping');
 
     expect(sentInventoryTicks()[1])->toHaveKey('inventory');
 });
 
-it('sends the inventory again on the next tick when PingPong asks for it', function () {
+it('sends the inventory again on the next tick when Waakr asks for it', function () {
     useComposerLock(['laravel/framework' => 'v13.2.0']);
 
     Http::fake([INVENTORY_TICK_URL => Http::sequence()
@@ -157,9 +157,9 @@ it('sends the inventory again on the next tick when PingPong asks for it', funct
         ->push(['status' => 'recorded']),
     ]);
 
-    $this->artisan('pingpong:ping');
-    $this->artisan('pingpong:ping');
-    $this->artisan('pingpong:ping');
+    $this->artisan('waakr:ping');
+    $this->artisan('waakr:ping');
+    $this->artisan('waakr:ping');
 
     [, $resent, $after] = sentInventoryTicks();
 

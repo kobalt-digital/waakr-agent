@@ -1,7 +1,7 @@
 <?php
 
-use KobaltDigital\PingPong\Machine\ProcessReport;
-use KobaltDigital\PingPong\Machine\Users;
+use KobaltDigital\Waakr\Machine\ProcessReport;
+use KobaltDigital\Waakr\Machine\Users;
 
 function machineProcess(int $pid, int $uid, string $name, int $ticks, int $started = 100, int $rss = 1024, ?int $swap = null, bool $kernel = false): array
 {

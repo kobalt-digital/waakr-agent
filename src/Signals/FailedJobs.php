@@ -1,13 +1,13 @@
 <?php
 
-namespace KobaltDigital\PingPong\Signals;
+namespace KobaltDigital\Waakr\Signals;
 
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Database\Connection;
-use KobaltDigital\PingPong\Configuration;
-use KobaltDigital\PingPong\Contracts\Collector;
-use KobaltDigital\PingPong\DatabaseProbe;
-use KobaltDigital\PingPong\Server;
+use KobaltDigital\Waakr\Configuration;
+use KobaltDigital\Waakr\Contracts\Collector;
+use KobaltDigital\Waakr\DatabaseProbe;
+use KobaltDigital\Waakr\Server;
 use Throwable;
 use UnexpectedValueException;
 

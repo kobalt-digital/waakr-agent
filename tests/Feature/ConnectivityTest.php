@@ -3,16 +3,16 @@
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Http;
-use KobaltDigital\PingPong\Actions\SendTick;
-use KobaltDigital\PingPong\Delivery\Connectivity;
-use KobaltDigital\PingPong\Delivery\Failure;
-use KobaltDigital\PingPong\Delivery\FailureKind;
-use KobaltDigital\PingPong\Transport;
+use KobaltDigital\Waakr\Actions\SendTick;
+use KobaltDigital\Waakr\Delivery\Connectivity;
+use KobaltDigital\Waakr\Delivery\Failure;
+use KobaltDigital\Waakr\Delivery\FailureKind;
+use KobaltDigital\Waakr\Transport;
 
 const CONNECTIVITY_TICK_URL = 'https://ping.waakr.com/api/agent/tick';
 
 beforeEach(function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 });
 
 /**
@@ -27,7 +27,7 @@ function connectivityTicks(): array
         ->all();
 }
 
-it('leaves connectivity out of a tick when PingPong was reachable all along', function () {
+it('leaves connectivity out of a tick when Waakr was reachable all along', function () {
     Http::fake([CONNECTIVITY_TICK_URL => Http::response()]);
 
     app(SendTick::class)->execute();
@@ -35,7 +35,7 @@ it('leaves connectivity out of a tick when PingPong was reachable all along', fu
     expect(connectivityTicks()[0])->not->toHaveKey('connectivity');
 });
 
-it('tells PingPong in the first delivered tick how long it was unreachable and why', function () {
+it('tells Waakr in the first delivered tick how long it was unreachable and why', function () {
     Http::fake([
         'https://ping.waakr.com/api/agent/check-in' => Http::failedConnection('cURL error 28: Operation timed out after 5001 milliseconds with 0 bytes received'),
         CONNECTIVITY_TICK_URL => Http::sequence()
@@ -63,7 +63,7 @@ it('tells PingPong in the first delivered tick how long it was unreachable and w
     ]);
 });
 
-it('stops reporting the gap once PingPong accepted the tick that carried it', function () {
+it('stops reporting the gap once Waakr accepted the tick that carried it', function () {
     Http::fake([CONNECTIVITY_TICK_URL => Http::sequence()
         ->pushFailedConnection('cURL error 7: Failed to connect')
         ->pushStatus(200)
@@ -131,7 +131,7 @@ it('counts a rate limited request', function () {
     expect(app(Connectivity::class)->report())->toMatchArray(['last_error' => 'rate_limited']);
 });
 
-it('does not count a request PingPong rejected, since it reached PingPong', function (int $status) {
+it('does not count a request Waakr rejected, since it reached Waakr', function (int $status) {
     Http::fake(['https://ping.waakr.com/*' => Http::response(status: $status)]);
 
     app(Transport::class)->send('api/agent/check-in', []);
@@ -179,7 +179,7 @@ it('never reports the gap ending before it started, when the clock went back', f
 it('keeps the state in a file per server under storage', function () {
     app(Connectivity::class)->recordFailure(new Failure(FailureKind::CONNECT, 'cURL error 7: Failed to connect'));
 
-    expect(storage_path('framework/pingpong-agent/'.gethostname().'/connectivity.json'))->toBeFile()
+    expect(storage_path('framework/waakr-agent/'.gethostname().'/connectivity.json'))->toBeFile()
         ->and((new Connectivity)->report())->toMatchArray(['failed_attempts' => 1]);
 });
 

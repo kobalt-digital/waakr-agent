@@ -1,7 +1,7 @@
 <?php
 
-use KobaltDigital\PingPong\Signals\Pressure;
-use KobaltDigital\PingPong\Tests\Fakes\FakeHost;
+use KobaltDigital\Waakr\Signals\Pressure;
+use KobaltDigital\Waakr\Tests\Fakes\FakeHost;
 
 it('reports the pressure stall information of the host', function () {
     $pressure = ['cpu_some' => 12.5, 'memory_some' => 0.0, 'memory_full' => 0.0, 'io_some' => 3.2, 'io_full' => 1.1];
@@ -17,5 +17,5 @@ it('gives nothing when the host has no /proc/pressure', function () {
 });
 
 it('is configured by default', function () {
-    expect(config('pingpong-agent.signals'))->toContain(Pressure::class);
+    expect(config('waakr-agent.signals'))->toContain(Pressure::class);
 });

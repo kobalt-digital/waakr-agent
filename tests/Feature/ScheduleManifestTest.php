@@ -4,12 +4,12 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use KobaltDigital\PingPong\Scheduling\ScheduledTasks;
+use KobaltDigital\Waakr\Scheduling\ScheduledTasks;
 
 const MANIFEST_TICK_URL = 'https://ping.waakr.com/api/agent/tick';
 
 beforeEach(function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 });
 
 it('uses the description for an event without a command', function () {
@@ -55,11 +55,11 @@ it('sends the task list with the first tick', function () {
         ->description('Nightly database backup')
         ->dailyAt('03:00')
         ->timezone('Europe/Amsterdam')
-        ->pingpong(maxRuntime: 240, grace: 10);
+        ->waakr(maxRuntime: 240, grace: 10);
 
     Http::fake([MANIFEST_TICK_URL => Http::response()]);
 
-    $this->artisan('pingpong:ping');
+    $this->artisan('waakr:ping');
 
     expect(sentTicks()[0]['schedule_hash'])->toBeString()->toHaveLength(64)
         ->and(sentTicks()[0]['tasks'])->toBe([
@@ -82,8 +82,8 @@ it('sends no task list while the schedule is unchanged', function () {
 
     Http::fake([MANIFEST_TICK_URL => Http::response()]);
 
-    $this->artisan('pingpong:ping');
-    $this->artisan('pingpong:ping');
+    $this->artisan('waakr:ping');
+    $this->artisan('waakr:ping');
 
     [$first, $second] = sentTicks();
 
@@ -96,11 +96,11 @@ it('sends the task list again once the schedule changes', function () {
 
     Http::fake([MANIFEST_TICK_URL => Http::response()]);
 
-    $this->artisan('pingpong:ping');
+    $this->artisan('waakr:ping');
 
     app(Schedule::class)->command('reports:send')->weekly();
 
-    $this->artisan('pingpong:ping');
+    $this->artisan('waakr:ping');
 
     [$first, $second] = sentTicks();
 
@@ -113,8 +113,8 @@ it('sends the task list again when the tick that carried it was not delivered', 
 
     Http::fake([MANIFEST_TICK_URL => Http::sequence()->push(status: 500)->push()]);
 
-    $this->artisan('pingpong:ping');
-    $this->artisan('pingpong:ping');
+    $this->artisan('waakr:ping');
+    $this->artisan('waakr:ping');
 
     expect(sentTicks()[1])->toHaveKey('tasks');
 });
@@ -131,7 +131,7 @@ it('lists only the tasks it checks in, once per slug and sorted by slug', functi
 
     Http::fake([MANIFEST_TICK_URL => Http::response()]);
 
-    $this->artisan('pingpong:ping');
+    $this->artisan('waakr:ping');
 
     expect(collect(sentTicks()[0]['tasks'])->pluck('slug')->all())->toBe(['backup-run', 'prune', 'reports-send']);
 });
@@ -139,12 +139,12 @@ it('lists only the tasks it checks in, once per slug and sorted by slug', functi
 it('sends an empty task list for an app without tasks of its own', function () {
     Http::fake([MANIFEST_TICK_URL => Http::response()]);
 
-    $this->artisan('pingpong:ping');
+    $this->artisan('waakr:ping');
 
     Http::assertSent(fn (Request $request) => $request['tasks'] === []);
 });
 
-it('sends the task list again on the next tick when PingPong asks for it', function () {
+it('sends the task list again on the next tick when Waakr asks for it', function () {
     app(Schedule::class)->command('backup:run')->daily();
 
     Http::fake([MANIFEST_TICK_URL => Http::sequence()
@@ -154,10 +154,10 @@ it('sends the task list again on the next tick when PingPong asks for it', funct
         ->push(['status' => 'recorded']),
     ]);
 
-    $this->artisan('pingpong:ping');
-    $this->artisan('pingpong:ping');
-    $this->artisan('pingpong:ping');
-    $this->artisan('pingpong:ping');
+    $this->artisan('waakr:ping');
+    $this->artisan('waakr:ping');
+    $this->artisan('waakr:ping');
+    $this->artisan('waakr:ping');
 
     [, $asked, $resent, $after] = sentTicks();
 
@@ -166,13 +166,13 @@ it('sends the task list again on the next tick when PingPong asks for it', funct
         ->and($after)->not->toHaveKey('tasks');
 });
 
-it('keeps the task list cached when PingPong does not ask for it', function (mixed $body) {
+it('keeps the task list cached when Waakr does not ask for it', function (mixed $body) {
     app(Schedule::class)->command('backup:run')->daily();
 
     Http::fake([MANIFEST_TICK_URL => Http::response($body)]);
 
-    $this->artisan('pingpong:ping')->assertSuccessful();
-    $this->artisan('pingpong:ping')->assertSuccessful();
+    $this->artisan('waakr:ping')->assertSuccessful();
+    $this->artisan('waakr:ping')->assertSuccessful();
 
     expect(sentTicks()[1])->not->toHaveKey('tasks');
 })->with([

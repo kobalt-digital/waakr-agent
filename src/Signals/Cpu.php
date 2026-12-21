@@ -1,9 +1,9 @@
 <?php
 
-namespace KobaltDigital\PingPong\Signals;
+namespace KobaltDigital\Waakr\Signals;
 
-use KobaltDigital\PingPong\Contracts\MachineSignal;
-use KobaltDigital\PingPong\Host;
+use KobaltDigital\Waakr\Contracts\MachineSignal;
+use KobaltDigital\Waakr\Host;
 
 /**
  * CPU time since boot, in jiffies. Waakr takes the difference between two

@@ -1,11 +1,11 @@
 <?php
 
-namespace KobaltDigital\PingPong\Signals;
+namespace KobaltDigital\Waakr\Signals;
 
 use Illuminate\Cache\RedisStore;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Str;
-use KobaltDigital\PingPong\Contracts\Collector;
+use KobaltDigital\Waakr\Contracts\Collector;
 use Throwable;
 
 class Cache implements Collector
@@ -142,15 +142,16 @@ class Cache implements Collector
     private function probe(): array
     {
         $probe = Str::random(16);
+        $key = "waakr-agent:cache-probe:{$probe}";
 
         $startedAt = hrtime(true);
 
         try {
-            $this->cache->put("pingpong-agent:cache-probe:{$probe}", $probe, self::PROBE_SECONDS);
+            $this->cache->put($key, $probe, self::PROBE_SECONDS);
 
-            $readBack = $this->cache->get("pingpong-agent:cache-probe:{$probe}");
+            $readBack = $this->cache->get($key);
 
-            $this->cache->forget("pingpong-agent:cache-probe:{$probe}");
+            $this->cache->forget($key);
         } catch (Throwable $exception) {
             return $this->unreachable($exception->getMessage());
         }

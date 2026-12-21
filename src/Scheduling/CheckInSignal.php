@@ -1,6 +1,6 @@
 <?php
 
-namespace KobaltDigital\PingPong\Scheduling;
+namespace KobaltDigital\Waakr\Scheduling;
 
 enum CheckInSignal: string
 {

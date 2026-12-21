@@ -1,9 +1,9 @@
 <?php
 
-namespace KobaltDigital\PingPong\Delivery;
+namespace KobaltDigital\Waakr\Delivery;
 
 use Closure;
-use KobaltDigital\PingPong\Server;
+use KobaltDigital\Waakr\Server;
 use RuntimeException;
 
 /**
@@ -20,7 +20,13 @@ class StateFile
     {
         $server = preg_replace('/[^A-Za-z0-9._-]/', '-', Server::name());
 
-        return new self(storage_path("framework/pingpong-agent/{$server}/{$name}.json"));
+        // Keep the existing locks and pending check-ins shared with older workers.
+        $directory = storage_path("framework/pingpong-agent/{$server}");
+        if (! is_dir($directory)) {
+            $directory = storage_path("framework/waakr-agent/{$server}");
+        }
+
+        return new self("{$directory}/{$name}.json");
     }
 
     /**

@@ -1,15 +1,15 @@
 <?php
 
-namespace KobaltDigital\PingPong\Actions;
+namespace KobaltDigital\Waakr\Actions;
 
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Log;
-use KobaltDigital\PingPong\AgentVersion;
-use KobaltDigital\PingPong\Configuration;
-use KobaltDigital\PingPong\Host;
-use KobaltDigital\PingPong\Server;
-use KobaltDigital\PingPong\Transport;
+use KobaltDigital\Waakr\AgentVersion;
+use KobaltDigital\Waakr\Configuration;
+use KobaltDigital\Waakr\Host;
+use KobaltDigital\Waakr\Server;
+use KobaltDigital\Waakr\Transport;
 use Throwable;
 
 class SendHandshake

@@ -1,8 +1,8 @@
 <?php
 
 use Illuminate\Contracts\Cache\Repository;
-use KobaltDigital\PingPong\Signals\HostState;
-use KobaltDigital\PingPong\Tests\Fakes\FakeHost;
+use KobaltDigital\Waakr\Signals\HostState;
+use KobaltDigital\Waakr\Tests\Fakes\FakeHost;
 
 it('reports the uptime, the reboot and the updates of the host', function () {
     $signal = new HostState(new FakeHost(
@@ -83,5 +83,5 @@ it('gives nothing when the host can tell none of it', function () {
 });
 
 it('is configured by default', function () {
-    expect(config('pingpong-agent.signals'))->toContain(HostState::class);
+    expect(config('waakr-agent.signals'))->toContain(HostState::class);
 });

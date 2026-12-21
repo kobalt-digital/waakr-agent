@@ -1,7 +1,7 @@
 <?php
 
-use KobaltDigital\PingPong\Signals\Load;
-use KobaltDigital\PingPong\Tests\Fakes\FakeHost;
+use KobaltDigital\Waakr\Signals\Load;
+use KobaltDigital\Waakr\Tests\Fakes\FakeHost;
 
 it('reports the load average of the host', function () {
     $load = new Load(new FakeHost(loadAverage: ['1m' => 1.5, '5m' => 1.0, '15m' => 0.5]));
@@ -15,5 +15,5 @@ it('gives nothing when the host has no load average', function () {
 });
 
 it('is configured by default', function () {
-    expect(config('pingpong-agent.signals'))->toContain(Load::class);
+    expect(config('waakr-agent.signals'))->toContain(Load::class);
 });

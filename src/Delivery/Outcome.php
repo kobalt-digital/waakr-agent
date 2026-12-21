@@ -1,6 +1,6 @@
 <?php
 
-namespace KobaltDigital\PingPong\Delivery;
+namespace KobaltDigital\Waakr\Delivery;
 
 enum Outcome
 {

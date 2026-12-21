@@ -1,18 +1,18 @@
 <?php
 
-namespace KobaltDigital\PingPong;
+namespace KobaltDigital\Waakr;
 
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Events\Dispatcher;
-use KobaltDigital\PingPong\Actions\SendHandshake;
-use KobaltDigital\PingPong\Commands\PingCommand;
-use KobaltDigital\PingPong\Scheduling\ReportScheduledTasks;
-use KobaltDigital\PingPong\Scheduling\TaskOverrides;
+use KobaltDigital\Waakr\Actions\SendHandshake;
+use KobaltDigital\Waakr\Commands\PingCommand;
+use KobaltDigital\Waakr\Scheduling\ReportScheduledTasks;
+use KobaltDigital\Waakr\Scheduling\TaskOverrides;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
 
-class PingPongServiceProvider extends PackageServiceProvider
+class WaakrServiceProvider extends PackageServiceProvider
 {
     /**
      * A stale lock from a killed run blocks ticks until it expires, so it
@@ -37,17 +37,15 @@ class PingPongServiceProvider extends PackageServiceProvider
             config()->set('waakr-agent-initial', config()->array('waakr-agent'));
         }
 
-        $this->app->singleton(ReportScheduledTasks::class);
-        $this->app->singleton(TaskOverrides::class);
+        // Laravel indexes bindings by class name, even for PHP aliases.
+        foreach ([ReportScheduledTasks::class, TaskOverrides::class, DatabaseProbe::class, TickInterval::class, Metrics::class] as $service) {
+            $this->app->singleton($service);
+            $legacy = str_replace(__NAMESPACE__, 'KobaltDigital\\PingPong', $service);
 
-        // One probe per process, so the database signals share one connect attempt.
-        $this->app->singleton(DatabaseProbe::class);
-
-        // Resolved once per process, so a bad interval is warned about once.
-        $this->app->singleton(TickInterval::class);
-
-        // Holds what the app registered with Waakr::metric() until the tick reads it.
-        $this->app->singleton(Metrics::class);
+            // A PHP parameter type check does not autoload its alias.
+            class_exists($legacy);
+            $this->app->alias($service, $legacy);
+        }
     }
 
     public function packageBooted(): void

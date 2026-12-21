@@ -1,8 +1,8 @@
 <?php
 
-use KobaltDigital\PingPong\Host;
-use KobaltDigital\PingPong\Signals\Disk;
-use KobaltDigital\PingPong\Tests\Fakes\FakeHost;
+use KobaltDigital\Waakr\Host;
+use KobaltDigital\Waakr\Signals\Disk;
+use KobaltDigital\Waakr\Tests\Fakes\FakeHost;
 
 it('reports the free and total bytes of the disk the app lives on', function () {
     $signal = app(Disk::class)->collect();

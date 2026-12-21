@@ -11,15 +11,15 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
-use KobaltDigital\PingPong\Delivery\Connectivity;
-use KobaltDigital\PingPong\Delivery\Failure;
-use KobaltDigital\PingPong\Delivery\FailureKind;
-use KobaltDigital\PingPong\Host;
-use KobaltDigital\PingPong\InstalledPackages;
-use KobaltDigital\PingPong\PingPongServiceProvider;
-use KobaltDigital\PingPong\Tests\Fakes\FakeHost;
-use KobaltDigital\PingPong\Tests\Fakes\FakeInstalledPackages;
-use KobaltDigital\PingPong\Transport;
+use KobaltDigital\Waakr\Delivery\Connectivity;
+use KobaltDigital\Waakr\Delivery\Failure;
+use KobaltDigital\Waakr\Delivery\FailureKind;
+use KobaltDigital\Waakr\Host;
+use KobaltDigital\Waakr\InstalledPackages;
+use KobaltDigital\Waakr\Tests\Fakes\FakeHost;
+use KobaltDigital\Waakr\Tests\Fakes\FakeInstalledPackages;
+use KobaltDigital\Waakr\Transport;
+use KobaltDigital\Waakr\WaakrServiceProvider;
 
 const TICK_URL = 'https://ping.waakr.com/api/agent/tick';
 
@@ -32,7 +32,7 @@ function scheduledPings(): array
 }
 
 it('runs the ping every minute in the foreground without overlapping, even in maintenance mode', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     $pings = scheduledPings();
 
@@ -45,8 +45,8 @@ it('runs the ping every minute in the foreground without overlapping, even in ma
 });
 
 it('runs the ping at the interval the environment sets', function (int|string $minutes, string $expression) {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
-    config()->set('pingpong-agent.tick_minutes', $minutes);
+    config()->set('waakr-agent.key', 'waakr_agent_test');
+    config()->set('waakr-agent.tick_minutes', $minutes);
 
     expect(scheduledPings()[0]->expression)->toBe($expression);
 })->with([
@@ -56,8 +56,8 @@ it('runs the ping at the interval the environment sets', function (int|string $m
 ]);
 
 it('runs the ping every minute when the interval does not divide an hour', function (int|string $minutes) {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
-    config()->set('pingpong-agent.tick_minutes', $minutes);
+    config()->set('waakr-agent.key', 'waakr_agent_test');
+    config()->set('waakr-agent.tick_minutes', $minutes);
 
     Log::spy();
 
@@ -77,9 +77,9 @@ it('runs the ping every minute with a config published before the interval exist
     Log::shouldNotHaveReceived('warning');
 });
 
-it('tells PingPong the interval in the tick', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
-    config()->set('pingpong-agent.tick_minutes', 5);
+it('tells Waakr the interval in the tick', function () {
+    config()->set('waakr-agent.key', 'waakr_agent_test');
+    config()->set('waakr-agent.tick_minutes', 5);
 
     Http::fake([TICK_URL => Http::response()]);
 
@@ -89,20 +89,20 @@ it('tells PingPong the interval in the tick', function () {
 });
 
 it('schedules nothing without a key', function () {
-    config()->set('pingpong-agent.key', null);
+    config()->set('waakr-agent.key', null);
 
     expect(scheduledPings())->toBeEmpty();
 });
 
 it('schedules nothing when disabled', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
-    config()->set('pingpong-agent.enabled', false);
+    config()->set('waakr-agent.key', 'waakr_agent_test');
+    config()->set('waakr-agent.enabled', false);
 
     expect(scheduledPings())->toBeEmpty();
 });
 
 it('schedules nothing while the app runs its unit tests', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     app()['env'] = 'testing';
 
@@ -110,7 +110,7 @@ it('schedules nothing while the app runs its unit tests', function () {
 });
 
 it('sends a tick shaped like the schema 1 fixture', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     /* Inside an ECS task, the one place the tick still carries the machine. */
     $this->app->instance(Host::class, new FakeHost(executables: ['pm2' => '/usr/bin/pm2'], livePidFiles: ['/srv/pm2/pm2.pid'], inEcsTask: true));
@@ -132,7 +132,7 @@ it('sends a tick shaped like the schema 1 fixture', function () {
     app(Schedule::class)->command('backup:run --only-db')
         ->description('Nightly database backup')
         ->dailyAt('03:00')
-        ->pingpong(maxRuntime: 240, grace: 10);
+        ->waakr(maxRuntime: 240, grace: 10);
 
     $this->app->instance(InstalledPackages::class, new FakeInstalledPackages(['spatie/laravel-flare' => '3.2.1']));
     config()->set('flare.key', 'flare_test_key');
@@ -146,52 +146,52 @@ it('sends a tick shaped like the schema 1 fixture', function () {
     ]);
 
     withEnv(['PM2_HOME' => '/srv/pm2'], function () {
-        $this->artisan('pingpong:ping')->assertSuccessful();
+        $this->artisan('waakr:ping')->assertSuccessful();
     });
 
     Http::assertSent(fn (Request $request) => $request->url() === TICK_URL
-        && $request->hasHeader('Authorization', 'Bearer pp_agent_test')
+        && $request->hasHeader('Authorization', 'Bearer waakr_agent_test')
         && payloadShape(json_decode($request->body())) === payloadShape(payloadFixture('tick')));
 });
 
-it('tells PingPong when the tick was built, by the app\'s clock', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+it('tells Waakr when the tick was built, by the app\'s clock', function () {
+    config()->set('waakr-agent.key', 'waakr_agent_test');
     $this->travelTo(Date::parse('2026-11-16 21:30:00.250', 'UTC'));
 
     Http::fake([TICK_URL => Http::response()]);
 
-    $this->artisan('pingpong:ping')->assertSuccessful();
+    $this->artisan('waakr:ping')->assertSuccessful();
 
     Http::assertSent(fn (Request $request) => $request['sent_at'] === '2026-11-16T21:30:00+00:00');
 });
 
 it('sends no tick without a key', function () {
-    config()->set('pingpong-agent.key', null);
+    config()->set('waakr-agent.key', null);
 
     Http::fake([TICK_URL => Http::response()]);
 
-    $this->artisan('pingpong:ping')->assertSuccessful();
+    $this->artisan('waakr:ping')->assertSuccessful();
 
     Http::assertNothingSent();
 });
 
-it('does not fail when PingPong is down', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+it('does not fail when Waakr is down', function () {
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     Http::fake([TICK_URL => fn () => throw new ConnectionException('cURL error 7: Failed to connect')]);
 
-    $this->artisan('pingpong:ping')->assertSuccessful();
+    $this->artisan('waakr:ping')->assertSuccessful();
 });
 
 it('reports a failing check in the tick instead of failing', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
-    config()->set('database.connections.testing.database', '/nonexistent/pingpong.sqlite');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
+    config()->set('database.connections.testing.database', '/nonexistent/waakr.sqlite');
 
     DB::purge();
 
     Http::fake([TICK_URL => Http::response()]);
 
-    $this->artisan('pingpong:ping')->assertSuccessful();
+    $this->artisan('waakr:ping')->assertSuccessful();
 
     Http::assertSent(fn (Request $request) => $request['signals']['database']['reachable'] === false
         && $request['signals']['failed_jobs']['new'] === null);
@@ -251,7 +251,7 @@ it('respects a provider disabling Waakr when booting from cached configuration',
     config()->set('waakr-agent.enabled', false);
     app()->instance('config_loaded_from_cache', true);
 
-    (new PingPongServiceProvider(app()))->packageRegistered();
+    (new WaakrServiceProvider(app()))->packageRegistered();
 
     expect(app(Transport::class)->shouldSend())->toBeFalse();
 });

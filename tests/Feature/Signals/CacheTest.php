@@ -3,7 +3,7 @@
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Cache\Repository;
-use KobaltDigital\PingPong\Signals\Cache;
+use KobaltDigital\Waakr\Signals\Cache;
 
 it('reports the cache as reachable with its latency', function () {
     $signal = app(Cache::class)->collect();
@@ -45,7 +45,7 @@ it('reports a cache that loses what it was given as unreachable', function () {
 });
 
 it('probes the cache even while the tick holds its overlap lock', function () {
-    config()->set('pingpong-agent.key', 'pp_agent_test');
+    config()->set('waakr-agent.key', 'waakr_agent_test');
 
     $ping = collect(app(Schedule::class)->events())
         ->first(fn (Event $event) => str_contains($event->command, 'waakr:ping'));

@@ -23,13 +23,13 @@ jobs:
 
       - name: Check the phar against its checksum
         working-directory: machine/dist
-        run: sha256sum -c pingpong-machine.phar.sha256
+        run: sha256sum -c waakr-machine.phar.sha256
 
       - name: Check the phar runs and names this release
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          version="$(php machine/dist/pingpong-machine.phar version)"
+          version="$(php machine/dist/waakr-machine.phar version)"
           if [ "$version" != "${TAG#v}" ]; then
             echo "::error::The phar says it is $version, the release is $TAG. Set Agent::VERSION to ${TAG#v}, rebuild the phar and release again."
             exit 1
@@ -38,11 +38,11 @@ jobs:
       - name: Give both installers the same verified binary
         working-directory: machine/dist
         run: |
-          cp pingpong-machine.phar waakr-machine.phar
-          sha256sum waakr-machine.phar > waakr-machine.phar.sha256
+          cp waakr-machine.phar pingpong-machine.phar
+          sha256sum pingpong-machine.phar > pingpong-machine.phar.sha256
 
       - name: Attach the phar to the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" machine/dist/pingpong-machine.phar machine/dist/pingpong-machine.phar.sha256 machine/dist/waakr-machine.phar machine/dist/waakr-machine.phar.sha256 --clobber
+        run: gh release upload "$TAG" machine/dist/waakr-machine.phar machine/dist/waakr-machine.phar.sha256 machine/dist/pingpong-machine.phar machine/dist/pingpong-machine.phar.sha256 --clobber

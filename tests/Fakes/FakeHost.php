@@ -1,8 +1,8 @@
 <?php
 
-namespace KobaltDigital\PingPong\Tests\Fakes;
+namespace KobaltDigital\Waakr\Tests\Fakes;
 
-use KobaltDigital\PingPong\Host;
+use KobaltDigital\Waakr\Host;
 
 class FakeHost extends Host
 {

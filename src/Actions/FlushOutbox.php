@@ -1,13 +1,13 @@
 <?php
 
-namespace KobaltDigital\PingPong\Actions;
+namespace KobaltDigital\Waakr\Actions;
 
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Log;
-use KobaltDigital\PingPong\Delivery\Outbox;
-use KobaltDigital\PingPong\Delivery\Outcome;
-use KobaltDigital\PingPong\Scheduling\ReportScheduledTasks;
-use KobaltDigital\PingPong\Transport;
+use KobaltDigital\Waakr\Delivery\Outbox;
+use KobaltDigital\Waakr\Delivery\Outcome;
+use KobaltDigital\Waakr\Scheduling\ReportScheduledTasks;
+use KobaltDigital\Waakr\Transport;
 
 /**
  * Replays kept Check-ins oldest first, unchanged, so Waakr files each
