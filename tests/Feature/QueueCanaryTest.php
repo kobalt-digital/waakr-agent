@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Http;
 use KobaltDigital\PingPong\Jobs\ReportQueueCanary;
 use KobaltDigital\PingPong\Signals\Queue;
 
-const CANARY_URL = 'https://api.waakr.com/api/agent/canary';
+const CANARY_URL = 'https://ping.waakr.com/api/agent/canary';
 
 it('dispatches no canary on the sync queue', function () {
     Bus::fake();
@@ -68,7 +68,7 @@ it('reports the canary back when a worker runs it', function () {
 
     useDatabaseQueue();
 
-    Http::fake(['https://api.waakr.com/*' => Http::response()]);
+    Http::fake(['https://ping.waakr.com/*' => Http::response()]);
 
     $this->travelTo('2026-09-25 12:00:00.250');
 
@@ -96,7 +96,7 @@ it('reports the canary back once, even when PingPong is down', function () {
     useDatabaseQueue();
 
     Http::fake([
-        'https://api.waakr.com/api/agent/tick' => Http::response(),
+        'https://ping.waakr.com/api/agent/tick' => Http::response(),
         CANARY_URL => Http::response(status: 500),
     ]);
 

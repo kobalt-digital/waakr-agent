@@ -21,7 +21,7 @@ use KobaltDigital\PingPong\Tests\Fakes\FakeHost;
 use KobaltDigital\PingPong\Tests\Fakes\FakeInstalledPackages;
 use KobaltDigital\PingPong\Transport;
 
-const TICK_URL = 'https://api.waakr.com/api/agent/tick';
+const TICK_URL = 'https://ping.waakr.com/api/agent/tick';
 
 function scheduledPings(): array
 {
@@ -216,6 +216,17 @@ it('accepts existing Agent settings and prefers the Waakr setting for each optio
         'fleet' => 'production',
         'endpoint' => 'https://legacy.example',
     ]);
+});
+
+it('prefers the Waakr endpoint over published and environment legacy endpoints', function (): void {
+    config()->set('pingpong-agent', ['endpoint' => 'https://published.example']);
+
+    $settings = withEnv([
+        'PINGPONG_ENDPOINT' => 'https://legacy.example',
+        'WAAKR_ENDPOINT' => 'https://custom.example',
+    ], fn () => require __DIR__.'/../../config/waakr-agent.php');
+
+    expect($settings['endpoint'])->toBe('https://custom.example');
 });
 
 it('uses runtime Waakr settings alongside existing options and prefers the new key', function (): void {
