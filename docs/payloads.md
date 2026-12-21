@@ -1,10 +1,14 @@
 # Payloads
 
-Every request is a JSON `POST` to the configured endpoint with `Authorization: Bearer <PINGPONG_KEY>`. The canonical examples live in `tests/Fixtures/schema-1`, and the test suite asserts that what the Agent sends has the same keys and value types. PingPong copies these fixtures into its own tests.
+Both agents send JSON `POST` requests to `https://ping.waakr.com` by default.
+The paths below include `/api`. Set only the base URL in `WAAKR_ENDPOINT`
+for Laravel or `WAAKR_URL` when installing the machine agent. The Laravel
+agent sends `Authorization: Bearer <WAAKR_KEY>`. The machine agent uses
+its own server key. The canonical examples live in `tests/Fixtures/schema-1`, and the test suite asserts that what the Agent sends has the same keys and value types. Waakr copies these fixtures into its own tests.
 
 ## Schema versions
 
-Every payload carries `schema`, an integer. PingPong accepts the current and the previous schema, so an app on an older Agent keeps working after a PingPong deploy. Adding an optional key does not bump the schema. Removing a key, renaming one or changing its type does.
+Every payload carries `schema`, an integer. Waakr accepts the current and the previous schema, so an app on an older Agent keeps working after a Waakr deploy. Adding an optional key does not bump the schema. Removing a key, renaming one or changing its type does.
 
 ## Common keys
 
@@ -15,11 +19,13 @@ Every payload carries `schema`, an integer. PingPong accepts the current and the
 | `machine_id` | string or null | `/etc/machine-id`, else `/var/lib/dbus/machine-id`: 32 lowercase hex characters that identify the operating system installation, so apps on one machine can be grouped. `null` when neither holds one, for example on macOS or in a container without it |
 | `os_name` | string or null | `PRETTY_NAME` from `/etc/os-release`, else `/usr/lib/os-release`, unquoted and cut to 100 characters, such as `Ubuntu 24.04.1 LTS`. `null` when neither file can be read or names it, for example on macOS |
 | `kernel` | string or null | Release of the running kernel from `php_uname('r')`, cut to 100 characters, such as `6.8.0-45-generic`. `null` when it is empty or `php_uname` is disabled |
-| `fleet` | string or null | The stable name of short-lived instances that stand for one server, so PingPong keeps them as one. `PINGPONG_FLEET` when the app sets it, trimmed. Else on ECS (Fargate or EC2, detected by `ECS_CONTAINER_METADATA_URI_V4`) `ecs:{cluster}/{service}`: the cluster's name (the last part of its ARN) and the `ServiceName` of the task metadata endpoint (`{ECS_CONTAINER_METADATA_URI_V4}/task`, 1 second timeout, asked once per process), else the task definition `Family`, such as `ecs:prod/web`. Else in a Kubernetes pod (detected by `KUBERNETES_SERVICE_HOST` or the mounted service account namespace) `k8s:{namespace}/{deployment}`: the pod's hostname without its pod template hash and random suffix, and the namespace from `/var/run/secrets/kubernetes.io/serviceaccount/namespace`, such as `k8s:shop/web`; `k8s:{deployment}` when that file is not mounted. Cut to 255 characters. Every instance gets a new hostname and machine id; the fleet stays. `null` elsewhere, when the ECS endpoint does not answer, and for a pod whose name is not that of a Deployment's pod (a StatefulSet's `web-0` keeps its name) |
+| `fleet` | string or null | The stable name of short-lived instances that stand for one server, so Waakr keeps them as one. `WAAKR_FLEET` when the app sets it, trimmed. Else on ECS (Fargate or EC2, detected by `ECS_CONTAINER_METADATA_URI_V4`) `ecs:{cluster}/{service}`: the cluster's name (the last part of its ARN) and the `ServiceName` of the task metadata endpoint (`{ECS_CONTAINER_METADATA_URI_V4}/task`, 1 second timeout, asked once per process), else the task definition `Family`, such as `ecs:prod/web`. Else in a Kubernetes pod (detected by `KUBERNETES_SERVICE_HOST` or the mounted service account namespace) `k8s:{namespace}/{deployment}`: the pod's hostname without its pod template hash and random suffix, and the namespace from `/var/run/secrets/kubernetes.io/serviceaccount/namespace`, such as `k8s:shop/web`; `k8s:{deployment}` when that file is not mounted. Cut to 255 characters. Every instance gets a new hostname and machine id; the fleet stays. `null` elsewhere, when the ECS endpoint does not answer, and for a pod whose name is not that of a Deployment's pod (a StatefulSet's `web-0` keeps its name) |
 
 ## Handshake
 
-`POST /api/agent/handshake`, once per Agent version.
+`POST /api/agent/handshake` on first boot and hourly thereafter. Changing
+the server, endpoint, key or Agent, PHP or Laravel version triggers a new
+handshake. After a failure the Agent waits ten minutes before retrying.
 
 ```json
 {
@@ -47,7 +53,7 @@ Every payload carries `schema`, an integer. PingPong accepts the current and the
 
 ## Tick
 
-`POST /api/agent/tick`, from `pingpong:ping`. Every minute unless the app sets `PINGPONG_TICK_MINUTES`.
+`POST /api/agent/tick`, from `waakr:ping`. Every minute unless the app sets `WAAKR_TICK_MINUTES`.
 
 ```json
 {
@@ -210,17 +216,17 @@ Every payload carries `schema`, an integer. PingPong accepts the current and the
 
 | Key | Type | Meaning |
 |---|---|---|
-| `sent_at` | string | When the Agent built this tick, ISO 8601 with the offset of the app's timezone, by the clock of `server`. PingPong compares it with the time the tick arrived to measure how far that clock is off. Only in the tick |
-| `tick_minutes` | integer | Minutes until the next tick is due: 1, 2, 3, 4, 5, 6, 10, 12, 15, 20 or 30. Tells PingPong when the next tick is late |
+| `sent_at` | string | When the Agent built this tick, ISO 8601 with the offset of the app's timezone, by the clock of `server`. Waakr compares it with the time the tick arrived to measure how far that clock is off. Only in the tick |
+| `tick_minutes` | integer | Minutes until the next tick is due: 1, 2, 3, 4, 5, 6, 10, 12, 15, 20 or 30. Tells Waakr when the next tick is late |
 | `schedule_hash` | string | SHA-256 of the task list below, whether or not the list is sent |
 | `inventory_hash` | string | SHA-256 over the PHP version, the Laravel version and the bytes of `composer.lock`, whether or not the inventory is sent |
 | `signals` | object | Health signals keyed by name, always a JSON object |
 | `outbox_pending` | integer | Check-ins waiting in this `server`'s [outbox](#outbox) when the tick was built, so before this tick replays any. Always present, `0` when the outbox is empty or cannot be read. While it is above `0`, more replays follow in the next ticks |
-| `tasks` | array, optional | The app's scheduled tasks. Only present when `schedule_hash` differs from the last tick PingPong accepted from this `server` |
-| `inventory` | object, optional | What the app runs on. Only present when `inventory_hash` differs from the last tick PingPong accepted from this `server` |
-| `connectivity` | object, optional | How long this `server` could not reach PingPong, and why. Only present in the first tick delivered after a request failed |
+| `tasks` | array, optional | The app's scheduled tasks. Only present when `schedule_hash` differs from the last tick Waakr accepted from this `server` |
+| `inventory` | object, optional | What the app runs on. Only present when `inventory_hash` differs from the last tick Waakr accepted from this `server` |
+| `connectivity` | object, optional | How long this `server` could not reach Waakr, and why. Only present in the first tick delivered after a request failed |
 
-Every signal is a raw fact measured on the sending server: bytes, seconds and counts, never percentages. The Agent never decides whether a value is bad; PingPong owns the thresholds. Signals follow one of three conventions:
+Every signal is a raw fact measured on the sending server: bytes, seconds and counts, never percentages. The Agent never decides whether a value is bad; Waakr owns the thresholds. Signals follow one of three conventions:
 
 - **Checks** (`database`, `cache`, `disk`, `failed_jobs`, `queue`) are always present. A check that fails reports its own failure in the signal, with `error` holding the message (at most 255 characters). An `error` of `null` means the check worked.
 - **Platform facts** (`load`, `memory`, `cpu`, `pressure`, `host`, and the backlog keys of `queue`) are left out when the platform does not provide them. A missing one means unknown, never a problem. They carry no `error`.
@@ -230,9 +236,9 @@ Every signal is a raw fact measured on the sending server: bytes, seconds and co
 
 ### `tasks`
 
-The tasks that send [Check-ins](#check-in), so without sub minute tasks, unnamed closures and `pingpong:ping`. One entry per slug, sorted by slug. An app without tasks of its own sends an empty list. A task that is missing from a list was removed from the code, and PingPong can archive it.
+The tasks that send [Check-ins](#check-in), so without sub minute tasks, unnamed closures and `waakr:ping`. One entry per slug, sorted by slug. An app without tasks of its own sends an empty list. A task that is missing from a list was removed from the code, and Waakr can archive it.
 
-The Agent keeps the hash of the last delivered list in the app's cache, per server. A tick that is not delivered leaves the hash alone, so the next tick sends the list again, and so does a tick PingPong answers with `send_tasks` (see [Responses](#responses)). When the cache cannot be read the list is sent anyway.
+The Agent keeps the hash of the last delivered list in the app's cache, per server. A tick that is not delivered leaves the hash alone, so the next tick sends the list again, and so does a tick Waakr answers with `send_tasks` (see [Responses](#responses)). When the cache cannot be read the list is sent anyway.
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -259,13 +265,16 @@ Read from the `composer.lock` in the app's base path, so it lists what the lock 
 
 ### `connectivity`
 
-Every request that does not reach PingPong, to any endpoint and from any process (scheduler, tick, queue worker, web), counts: a network error, a timeout, a `5xx` and a `429`. A `4xx` PingPong answered does not, since PingPong was reachable. The Agent keeps the count in `storage/framework/pingpong-agent/<server>/connectivity.json`, one file per server, and the first tick that gets through carries it. It is forgotten once PingPong accepted that tick; when that tick fails as well, the count goes on and the next tick carries it. A request that fails while that tick is underway starts the next gap.
+Existing installations continue to use `storage/framework/pingpong-agent/<server>`
+for both connectivity and the outbox so workers share the same files during an upgrade.
+
+Every request that does not reach Waakr, to any endpoint and from any process (scheduler, tick, queue worker, web), counts: a network error, a timeout, a `5xx` and a `429`. A `4xx` Waakr answered does not, since Waakr was reachable. The Agent keeps the count in `storage/framework/waakr-agent/<server>/connectivity.json`, one file per server, and the first tick that gets through carries it. It is forgotten once Waakr accepted that tick; when that tick fails as well, the count goes on and the next tick carries it. A request that fails while that tick is underway starts the next gap.
 
 | Key | Type | Meaning |
 |---|---|---|
 | `unreachable_since` | string | First failed request of the gap, ISO 8601 in UTC, by the clock of `server` |
 | `unreachable_until` | string | Last failed request of the gap, same format. Never before `unreachable_since`, even when the clock was set back |
-| `failed_attempts` | integer | Requests that did not reach PingPong during the gap |
+| `failed_attempts` | integer | Requests that did not reach Waakr during the gap |
 | `last_error` | string | Why the last one failed: `dns`, `connect`, `timeout`, `tls`, `http_5xx`, `rate_limited` or `other` |
 | `last_error_message` | string | The error of the last one, at most 255 characters |
 
@@ -283,7 +292,7 @@ Connects to the app's default database connection with a 2 second connect timeou
 
 ### `signals.cache`
 
-Writes a random key to the app's default cache store, reads it back and removes it. The probe uses a key of its own, so it does not count the overlap lock `pingpong:ping` holds in the same store as proof that the cache works.
+Writes a random key to the app's default cache store, reads it back and removes it. The probe uses a key of its own, so it does not count the overlap lock `waakr:ping` holds in the same store as proof that the cache works.
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -365,7 +374,7 @@ Read from `/proc/meminfo`. Left out when that file cannot be read, for example o
 
 ### `signals.cpu`
 
-CPU time since boot in jiffies, from the `cpu` line of `/proc/stat`, which adds up every processor. PingPong takes the difference between two ticks of the same server. Left out when that file cannot be read.
+CPU time since boot in jiffies, from the `cpu` line of `/proc/stat`, which adds up every processor. Waakr takes the difference between two ticks of the same server. Left out when that file cannot be read.
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -398,7 +407,7 @@ How long the machine has been up, whether it waits for a reboot and how many pac
 
 ### `signals.app`
 
-Always present. The tick runs during `php artisan down` too, so `maintenance` can be `true`. Queue workers pause while the app is down, so the canary of a tick with `maintenance: true` does not come back. PingPong should read `app.maintenance` before judging the canary.
+Always present. The tick runs during `php artisan down` too, so `maintenance` can be `true`. Queue workers pause while the app is down, so the canary of a tick with `maintenance: true` does not come back. Waakr should read `app.maintenance` before judging the canary.
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -434,7 +443,7 @@ The facts about the app are read every tick. Flare itself is asked about the key
 | `client` | string | `spatie/laravel-flare` or `spatie/laravel-ignition` |
 | `client_version` | string | Installed version of that package |
 | `key_set` | boolean | Whether `flare.key` holds a key |
-| `key_hash` | string or null | First 8 characters of the SHA-256 of the key, so PingPong can tell two Monitors that share a Flare project apart from two that do not. Never the key itself. `null` without a key |
+| `key_hash` | string or null | First 8 characters of the SHA-256 of the key, so Waakr can tell two Monitors that share a Flare project apart from two that do not. Never the key itself. `null` without a key |
 | `report` | boolean or null | `flare.report` of laravel-flare (`FLARE_REPORT`), true unless the app set it. `null` for Ignition, which has no such switch |
 | `handler_wired` | boolean or null | laravel-flare: whether the exception handler has the callback `Flare::handles($exceptions)` registers in `bootstrap/app.php`. Ignition: whether the default log channel, or a stack it leads to, has a channel with the `flare` driver. `null` when the handler's callbacks could not be read |
 | `sender` | string or null | laravel-flare: `daemon` when `flare.sender.class` is the daemon sender, else `direct`. `null` for Ignition |
@@ -446,7 +455,7 @@ The facts about the app are read every tick. Flare itself is asked about the key
 
 ### `signals.metrics`
 
-The app's own numbers, registered with `PingPong::metric()` and read once per tick on the server that ticks. Left out while the app registered none; `values` is empty when it registered some and none read a usable number. Not a configured collector, so an app with a published `signals` list sends it too.
+The app's own numbers, registered with `Waakr::metric()` and read once per tick on the server that ticks. Left out while the app registered none; `values` is empty when it registered some and none read a usable number. Not a configured collector, so an app with a published `signals` list sends it too.
 
 ```json
 "metrics": {
@@ -473,7 +482,7 @@ The Agent refuses a name or unit outside these rules when it is registered, and 
 | Key | Type | Meaning |
 |---|---|---|
 | `host.boot_id` | string or null | `/proc/sys/kernel/random/boot_id`, lower case: the kernel makes it once per boot, so a new one is a reboot, however short. `null` where it cannot be read (not Linux) |
-| `host.package_changes` | array or null | What dpkg changed since the last tick PingPong accepted, oldest first, read from `/var/log/dpkg.log`. `null` where that log cannot be read. See below |
+| `host.package_changes` | array or null | What dpkg changed since the last tick Waakr accepted, oldest first, read from `/var/log/dpkg.log`. `null` where that log cannot be read. See below |
 | `host.package_changes[].at` | string | When dpkg logged it, ISO 8601 with the offset the machine's timezone had then (`/etc/localtime`, else `/etc/timezone`, else UTC), such as `2026-11-26T06:12:04+01:00` |
 | `host.package_changes[].action` | string | `install`, `upgrade`, `downgrade`, `remove` or `purge` |
 | `host.package_changes[].package` | string | The package as dpkg logs it, with its architecture: `openssl:amd64` |
@@ -481,11 +490,11 @@ The Agent refuses a name or unit outside these rules when it is registered, and 
 | `host.package_changes[].to` | string or null | The version after. `null` for a removal or purge |
 | `host.package_changes[].by` | string or null | Who ran it, from the apt run in `/var/log/apt/history.log` (or `history.log.1.gz`, read with zlib, for a run before its rotation) whose `Start-Date` and `End-Date` hold `at`: `unattended-upgrade` when its `Commandline` names it, else the Unix user of its `Requested-By` (apt run through sudo or pkexec). `null` when unknown: a bare `dpkg -i`, root running apt without sudo, or a history that cannot be read |
 
-The agent keeps the inode of `dpkg.log` and the byte after the last line PingPong accepted in its state file, and reads from there: a tick that does not get a `2xx` leaves it, so the next tick sends the same changes again. Only lines that change a version count; `configure`, `trigproc`, `status` and `startup` lines are passed over. A tick carries at most 200 changes and reads at most 1 MiB of the log; the rest follow in the next ticks. When logrotate moved the log aside, the agent finishes `dpkg.log.1` from where it was before it reads the new log from its start, and a log that shrank is read from its start. The first tick of a new install starts at the end of the log: history begins there.
+The agent keeps the inode of `dpkg.log` and the byte after the last line Waakr accepted in its state file, and reads from there: a tick that does not get a `2xx` leaves it, so the next tick sends the same changes again. Only lines that change a version count; `configure`, `trigproc`, `status` and `startup` lines are passed over. A tick carries at most 200 changes and reads at most 1 MiB of the log; the rest follow in the next ticks. When logrotate moved the log aside, the agent finishes `dpkg.log.1` from where it was before it reads the new log from its start, and a log that shrank is read from its start. The first tick of a new install starts at the end of the log: history begins there.
 
 ## Canary
 
-`POST /api/agent/canary`, from the queue worker that ran the canary a tick dispatched. It is the one report that goes through the queue, since the queue is what it tests. The canary is tried once: it is not retried when the worker fails or PingPong is down, so every canary reports back at most once.
+`POST /api/agent/canary`, from the queue worker that ran the canary a tick dispatched. It is the one report that goes through the queue, since the queue is what it tests. The canary is tried once: it is not retried when the worker fails or Waakr is down, so every canary reports back at most once.
 
 ```json
 {
@@ -567,12 +576,12 @@ A failed run (`tests/Fixtures/schema-1/check-in-fail.json`):
 |---|---|---|
 | `slug` | string | Identifies the task, stable across deploys. At most 100 characters |
 | `signal` | string | `start`, `success`, `fail` or `skipped` |
-| `run_id` | string | UUID shared by the `start` of a run and the `success`, `fail` or `skipped` that ends it. With `signal` it identifies a Check-in, so PingPong treats a second one with the same `run_id` and `signal` as a duplicate |
+| `run_id` | string | UUID shared by the `start` of a run and the `success`, `fail` or `skipped` that ends it. With `signal` it identifies a Check-in, so Waakr treats a second one with the same `run_id` and `signal` as a duplicate |
 | `cron` | string | The task's cron expression |
 | `timezone` | string | The task's timezone (`->timezone()`), else the app's `app.timezone` |
-| `overrides` | object | What the task sets in code with `->pingpong()`, see below. Always both keys |
-| `overrides.max_runtime` | integer or null | Minutes a run may take. `null` leaves it to PingPong |
-| `overrides.grace` | integer or null | Minutes a start may be late. `null` leaves it to PingPong |
+| `overrides` | object | What the task sets in code with `->waakr()`, see below. Always both keys |
+| `overrides.max_runtime` | integer or null | Minutes a run may take. `null` leaves it to Waakr |
+| `overrides.grace` | integer or null | Minutes a start may be late. `null` leaves it to Waakr |
 | `exit_code` | integer or null | Exit code of a `fail`. `1` for a closure that threw. `null` for every other signal |
 | `message` | string or null | Exception message of a `fail`, at most 255 characters |
 | `occurred_at` | string | When the scheduler event behind the signal fired, ISO 8601 in UTC with milliseconds, by the clock of `server`. Taken when it happens, not when it is sent |
@@ -595,13 +604,13 @@ A background task ends in another process than it started in, so its `run_id` is
 
 ### Outbox
 
-A Check-in that does not reach PingPong (a network error, a timeout, a `5xx` or a `429`) is kept in `storage/framework/pingpong-agent/<server>/outbox.json`, one file per server. A Check-in PingPong answers with any other `4xx` is dropped, since sending it again changes nothing. Right after the next tick PingPong accepts, the Agent replays the kept Check-ins oldest first, exactly as they were first sent: same `run_id`, same `occurred_at`. It stops at the first one that does not get through, and replays at most 50 per tick. It starts no new replay once 10 seconds have passed, so with the 5 second request timeout a tick spends at most about 15 seconds on it. The rest waits for the next tick. A replayed Check-in PingPong rejects is dropped.
+A Check-in that does not reach Waakr (a network error, a timeout, a `5xx` or a `429`) is kept in `storage/framework/waakr-agent/<server>/outbox.json`, one file per server. A Check-in Waakr answers with any other `4xx` is dropped, since sending it again changes nothing. Right after the next tick Waakr accepts, the Agent replays the kept Check-ins oldest first, exactly as they were first sent: same `run_id`, same `occurred_at`. It stops at the first one that does not get through, and replays at most 50 per tick. It starts no new replay once 10 seconds have passed, so with the 5 second request timeout a tick spends at most about 15 seconds on it. The rest waits for the next tick. A replayed Check-in Waakr rejects is dropped.
 
-Every tick says in `outbox_pending` how many Check-ins wait, counted before that tick's replay, so PingPong knows more are coming while it is above `0`. A delivered tick reporting `0` means nothing is left to replay. An outbox that cannot be read (a corrupt file, or one the tick's user may not read) counts as `0`, so a broken file never holds PingPong's flush window open.
+Every tick says in `outbox_pending` how many Check-ins wait, counted before that tick's replay, so Waakr knows more are coming while it is above `0`. A delivered tick reporting `0` means nothing is left to replay. An outbox that cannot be read (a corrupt file, or one the tick's user may not read) counts as `0`, so a broken file never holds Waakr's flush window open.
 
 The outbox holds at most 500 Check-ins and none older than 24 hours. Beyond that the oldest are dropped, with one warning in the log until the outbox has emptied again.
 
-Replays can arrive after newer Check-ins: once PingPong is reachable again, new Check-ins go out directly while older ones still wait their turn in the outbox, possibly for several ticks. So `occurred_at`, not arrival, says when a signal happened. PingPong treats a Check-in with a `run_id` and `signal` it already has as a duplicate. Only Check-ins are kept: ticks, canaries and handshakes are not replayed.
+Replays can arrive after newer Check-ins: once Waakr is reachable again, new Check-ins go out directly while older ones still wait their turn in the outbox, possibly for several ticks. So `occurred_at`, not arrival, says when a signal happened. Waakr treats a Check-in with a `run_id` and `signal` it already has as a duplicate. Only Check-ins are kept: ticks, canaries and handshakes are not replayed.
 
 ### Overrides
 
@@ -610,10 +619,10 @@ A task sets them where it is scheduled:
 ```php
 Schedule::command('backup:run --only-db')
     ->dailyAt('03:00')
-    ->pingpong(maxRuntime: 240, grace: 10);
+    ->waakr(maxRuntime: 240, grace: 10);
 ```
 
-The Agent only passes them on. PingPong decides what they mean for the task.
+The Agent only passes them on. Waakr decides what they mean for the task.
 
 ### Slugs
 
@@ -621,22 +630,22 @@ The Agent only passes them on. PingPong decides what they mean for the task.
 - A closure or job: its name (`->name()`, or the job class for `$schedule->job()`).
 - Longer than 100 characters: cut to 91 and ended with a dash and 8 characters of a hash of the full name.
 
-Two tasks with the same command and arguments share a slug, and so a task in PingPong.
+Two tasks with the same command and arguments share a slug, and so a task in Waakr.
 
 ### Not reported
 
 - Tasks that repeat within a minute (`everyThirtySeconds()` and friends).
 - Closures without a name. There is nothing stable to derive a slug from, so the Agent logs an `info` line at the start of each run instead.
-- `pingpong:ping` itself. PingPong treats the tick as a built in task.
+- The `waakr:ping` command and its `pingpong:ping` alias. Waakr treats the tick as a built in task.
 
 ## Responses
 
-Any `2xx` counts as delivered. A `429` skips this request without a retry. Anything else, including a timeout after 5 seconds, is logged as a warning and dropped, except a Check-in that did not reach PingPong, which waits in the [outbox](#outbox). Every request that did not reach PingPong (anything but a `2xx` or a `4xx` other than `429`) counts towards the next tick's [`connectivity`](#connectivity).
+Any `2xx` counts as delivered. A `429` skips this request without a retry. Anything else, including a timeout after 5 seconds, is logged as a warning and dropped, except a Check-in that did not reach Waakr, which waits in the [outbox](#outbox). Every request that did not reach Waakr (anything but a `2xx` or a `4xx` other than `429`) counts towards the next tick's [`connectivity`](#connectivity).
 
-The Agent reads one thing from a delivered tick's body. When PingPong lacks a list this server marked delivered (for instance because the app ticked before PingPong read it), it answers:
+The Agent reads one thing from a delivered tick's body. When Waakr lacks a list this server marked delivered (for instance because the app ticked before Waakr read it), it answers:
 
 ```json
 {"status": "recorded", "send_tasks": true}
 ```
 
-The Agent then forgets the cached `schedule_hash`, so the next tick carries `tasks` again. `send_inventory: true` does the same for `inventory`. Only a literal `true` asks. PingPong leaves the flags out otherwise, and every other key, a body that is not a JSON object and a body that is not JSON at all are ignored.
+The Agent then forgets the cached `schedule_hash`, so the next tick carries `tasks` again. `send_inventory: true` does the same for `inventory`. Only a literal `true` asks. Waakr leaves the flags out otherwise, and every other key, a body that is not a JSON object and a body that is not JSON at all are ignored.
