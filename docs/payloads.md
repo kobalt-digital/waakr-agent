@@ -543,7 +543,8 @@ The agent keeps the inode of `dpkg.log` and the byte after the last line Waakr a
     },
     "exit_code": null,
     "message": null,
-    "occurred_at": "2026-11-12T09:42:07.250Z"
+    "occurred_at": "2026-11-12T09:42:07.250Z",
+    "started_at": null
 }
 ```
 
@@ -568,7 +569,8 @@ A failed run (`tests/Fixtures/schema-1/check-in-fail.json`):
     },
     "exit_code": 2,
     "message": "Scheduled command [backup:run --only-db] failed with exit code [2].",
-    "occurred_at": "2026-11-12T09:43:01.500Z"
+    "occurred_at": "2026-11-12T09:43:01.500Z",
+    "started_at": "2026-11-12T09:42:07.250Z"
 }
 ```
 
@@ -585,12 +587,13 @@ A failed run (`tests/Fixtures/schema-1/check-in-fail.json`):
 | `exit_code` | integer or null | Exit code of a `fail`. `1` for a closure that threw. `null` for every other signal |
 | `message` | string or null | Exception message of a `fail`, at most 255 characters |
 | `occurred_at` | string | When the scheduler event behind the signal fired, ISO 8601 in UTC with milliseconds, by the clock of `server`. Taken when it happens, not when it is sent |
+| `started_at` | string or null | When the run that ends here began, in the format of `occurred_at` and by the same clock. Exactly the `occurred_at` of the run's `start`, whether that was sent or [left out](#short-runs). `null` for a `start`, for a `skipped` run that never began, and for a background run an older Agent started |
 
 ### Signals
 
 | Scheduler event | Signal |
 |---|---|
-| `ScheduledTaskStarting` | `start`, with a new `run_id` |
+| `ScheduledTaskStarting` | `start`, with a new `run_id`. Nothing yet for a [short run](#short-runs) |
 | `ScheduledTaskFinished` of a task with `->runInBackground()` | nothing; the task has only been started |
 | `ScheduledBackgroundTaskFinished`, exit code `0` | `success`, from the `schedule:finish` process |
 | `ScheduledBackgroundTaskFinished`, exit code not `0` | `fail`, with the exit code and no message |
@@ -600,7 +603,27 @@ A failed run (`tests/Fixtures/schema-1/check-in-fail.json`):
 | `ScheduledTaskFailed` | `fail` |
 | `ScheduledTaskSkipped` | `skipped`, with a `run_id` of its own. Sent when a filter (`->when()`, `->skip()`, `withoutOverlapping`) kept a due task from running, or the schedule is paused (`schedule:pause`) |
 
-A background task ends in another process than it started in, so its `run_id` is kept in the app's cache for a day, per server, between the two.
+A background task ends in another process than it started in, so its `run_id` and when it began are kept in the app's cache for a day, per server, between the two.
+
+### Short runs
+
+The scheduler waits for every Check-in, and most tasks take only seconds. So a run leaves out its `start` when all of these hold:
+
+- The task is due again within 2 minutes, by its own cron expression and timezone. Its `grace` override, if it sets one, is longer than that.
+- Its last run succeeded in less than 5 seconds.
+- It does not run in the background.
+
+Its `success` or `fail` is then the only Check-in, and `started_at` says when the run began. Every other run sends both.
+
+The Agent keeps two entries in the app's cache for this, for a day: the run of the task that began last and the one that finished last. That is one read and one write when a run begins, and one write when it ends. The entries are per server, except for a task with `withoutOverlapping`. Such a task is remembered once for all servers that share the cache, as its lock is. When the cache cannot be read or written, the run sends its `start`, and so does every run after it in that scheduler process, without asking the cache again.
+
+When the run that began last has not finished, it hangs, takes longer than usual or was killed. The next time the scheduler runs or skips the task, the Agent first sends the `start` that run left out, with its own `run_id` and `occurred_at`. That can come from another server than the one the run began on, when the two share the lock. `server` is then the one that sends it.
+
+So Waakr hears of such a run a little later than it would have: mostly 1 to 2 minutes, and when the task then pauses for the night or the weekend, once it is due again, or not at all after a day. Only when no scheduler comes by the task any more does that `start` never arrive, and Waakr reports the run as missed, after its grace, instead of as never finished.
+
+One case is missed: a task with `withoutOverlapping` but without `onOneServer`, on two servers that read the cache in the same instant, of which the one without the lock writes last while the other hangs in that very minute.
+
+A Waakr that does not know `started_at` ignores it: it records a short run as finished, without a start or a duration.
 
 ### Outbox
 
