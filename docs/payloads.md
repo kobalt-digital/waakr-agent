@@ -477,7 +477,48 @@ The Agent refuses a name or unit outside these rules when it is registered, and 
 
 ## Machine tick
 
-`POST /api/machine/tick`, from the [machine agent](../machine/README.md) every minute. Its `host` object carries the keys of [`signals.host`](#signalshost), read the same way, and these besides:
+`POST /api/machine/tick`, from the [machine agent](../machine/README.md) every minute. [`machine/contract/tick-v1.json`](../machine/contract/tick-v1.json) holds a complete example. A tick carries these keys and nothing else:
+
+| Key | Type | Meaning |
+|---|---|---|
+| `schema` | integer | Payload schema version, currently `1` |
+| `version` | string | Version of the machine agent |
+| `server`, `machine_id`, `os_name`, `kernel` | | As in the [common keys](#common-keys) |
+| `cores` | integer or null | Number of processors |
+| `unix_user` | string | The user the agent runs as |
+| `mode` | string | `system` when installed as root for the whole machine, `user` when installed for one account |
+| `sent_at` | string | When the tick was built, by the machine's clock |
+| `signals` | object | `load`, `memory`, `cpu`, `pressure` and `disk`, with the keys of the [Laravel signals](#signalsload) of the same name. `disk` is `/`, or the home directory in `user` mode. `disks` lists every local disk with its `mount` and `type`, at most 32 |
+| `host` | object | See below |
+| `processes` | object or null | Processes per Unix user. See below |
+| `oom_kill_events` | array | Processes the kernel killed for lack of memory in the last 24 hours, at most 100: `at` (microseconds since 1970), `pid`, `process` (its name), `scope` (`host` or `cgroup`), `uid` and `rss_bytes`. Always empty in `user` mode |
+| `connectivity` | object or null | How long earlier ticks did not get through: `unreachable_since`, `unreachable_until`, `failed_attempts` and `last_error`, a fixed word such as `dns` or `timeout`. `null` when the last tick got through |
+| `unix_users` | array, optional | The name of every account in `/etc/passwd`, once an hour and only in `system` mode. Names only: no ids, home directories, shells or passwords |
+
+The Go agent adds these:
+
+| Key | Type | Meaning |
+|---|---|---|
+| `agent_runtime` | string | `go` |
+| `tick_id` | integer | The minute the tick belongs to, counted since 1970, so Waakr records a repeated tick once |
+| `live_capable` | boolean | Whether this process can send live readings. `false` when cron starts it every minute |
+| `machine_summary` | object, optional | `count`, `min`, `max`, `avg` and `peak_at` over the previous minute, for processor use (`cpu_bp`, in hundredths of a percent), `load100`, `ram` and `swap` and, in `system` mode, network (`rx`, `tx`) and disk traffic (`read`, `write`) in bytes per second |
+
+### `processes`
+
+| Key | Type | Meaning |
+|---|---|---|
+| `interval_seconds` | integer or null | Seconds since the previous reading. `null` on the first one, and then every `cpu_seconds` is `null` too |
+| `process_count`, `cpu_seconds_total` | | Over every process the agent can see |
+| `scope` | string | `machine`, or `user` when `/proc` hides the processes of others |
+| `users[]` | array | The users that use the most processor time, memory and swap, and those chosen in Waakr, at most 128: `user`, `processes` (how many), `cpu_seconds`, `rss_bytes`, `swap_bytes` and `names` |
+| `users[].names[]` | array | The four busiest process groups of that user, and those chosen in Waakr, at most 32: `name`, `count`, `cpu_seconds` and `rss_bytes` |
+
+A `name` is the short name the kernel gives a process, or one of `php-fpm: {pool}`, `php-fpm: master`, `php artisan {command}`, `node {script}` and `python {script}`. The agent reads the command line to make those five and sends no other part of it: no options, arguments, inline code, folders or environment.
+
+### `host`
+
+The keys of [`signals.host`](#signalshost), read the same way, and these besides:
 
 | Key | Type | Meaning |
 |---|---|---|
