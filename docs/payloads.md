@@ -236,7 +236,7 @@ Every signal is a raw fact measured on the sending server: bytes, seconds and co
 
 ### `tasks`
 
-The tasks that send [Check-ins](#check-in), so without sub minute tasks, unnamed closures and `waakr:ping`. One entry per slug, sorted by slug. An app without tasks of its own sends an empty list. A task that is missing from a list was removed from the code, and Waakr can archive it.
+The tasks that send [Check-ins](#check-in), so without sub minute tasks, unnamed closures, tasks limited to other environments and `waakr:ping`. One entry per slug, sorted by slug. An app without tasks of its own sends an empty list. A task that is missing from a list was removed from the code or no longer runs in this environment, and Waakr can archive it.
 
 The Agent keeps the hash of the last delivered list in the app's cache, per server. A tick that is not delivered leaves the hash alone, so the next tick sends the list again, and so does a tick Waakr answers with `send_tasks` (see [Responses](#responses)). When the cache cannot be read the list is sent anyway.
 
@@ -636,6 +636,7 @@ Two tasks with the same command and arguments share a slug, and so a task in Waa
 
 - Tasks that repeat within a minute (`everyThirtySeconds()` and friends).
 - Closures without a name. There is nothing stable to derive a slug from, so the Agent logs an `info` line at the start of each run instead.
+- Tasks limited to other environments with `->environments()`. They never run here.
 - The `waakr:ping` command and its `pingpong:ping` alias. Waakr treats the tick as a built in task.
 
 ## Responses
