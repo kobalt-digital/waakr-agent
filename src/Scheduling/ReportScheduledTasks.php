@@ -33,16 +33,19 @@ class ReportScheduledTasks
 
     public const TIME_FORMAT = 'Y-m-d\TH:i:s.vp';
 
-    /** @var WeakMap<Event, string> */
-    private WeakMap $runIds;
+    public const DUE_AGAIN_SOON_SECONDS = 120;
+
+    /** @var WeakMap<Event, TaskRun> */
+    private WeakMap $runs;
 
     public function __construct(
         private Transport $transport,
         private ScheduledTasks $tasks,
         private Repository $cache,
         private Outbox $outbox,
+        private LastRuns $lastRuns,
     ) {
-        $this->runIds = new WeakMap;
+        $this->runs = new WeakMap;
     }
 
     /**
@@ -59,18 +62,49 @@ class ReportScheduledTasks
         ];
     }
 
+    /**
+     * The scheduler waits for every request, so a task that runs all the time
+     * and was done in seconds last time leaves out its `start`. Its finish
+     * tells the whole story.
+     */
     public function starting(ScheduledTaskStarting $event): void
     {
         $this->safely(function () use ($event) {
-            $runId = Str::uuid()->toString();
+            $run = TaskRun::new(startedAt: $this->now());
 
-            $this->runIds[$event->task] = $runId;
+            $this->runs[$event->task] = $run;
 
             if ($event->task->runInBackground) {
-                $this->cache->put($this->backgroundRunIdKey($event->task), $runId, self::BACKGROUND_RUN_ID_SECONDS);
+                $this->cache->put($this->backgroundRunIdKey($event->task), $run->toArray(), self::BACKGROUND_RUN_ID_SECONDS);
             }
 
-            $this->checkIn($event->task, CheckInSignal::START);
+            $task = $this->tasks->find($event->task);
+
+            if ($task === null) {
+                $this->logUnnamedClosure($event->task);
+
+                return;
+            }
+
+            $last = $this->isDueAgainSoon($event->task, $task) ? $this->lastRuns->of($event->task) : null;
+
+            if ($last === null) {
+                $this->sendStart($task, $run);
+
+                return;
+            }
+
+            if ($last->unreported !== null) {
+                $this->sendStart($task, $last->unreported);
+            }
+
+            if ($last->wasShort && $this->lastRuns->begin($event->task, $run, startLeftOut: true)) {
+                return;
+            }
+
+            $this->sendStart($task, $run);
+
+            $this->lastRuns->begin($event->task, $run, startLeftOut: false);
         });
     }
 
@@ -88,7 +122,7 @@ class ReportScheduledTasks
 
         $this->safely(function () use ($event) {
             if ($event->task->exitCode === null) {
-                $this->checkIn($event->task, CheckInSignal::SKIPPED);
+                $this->finish($event->task, CheckInSignal::SKIPPED);
 
                 return;
             }
@@ -97,36 +131,48 @@ class ReportScheduledTasks
                 return;
             }
 
-            $this->checkIn($event->task, CheckInSignal::SUCCESS);
+            $this->finish($event->task, CheckInSignal::SUCCESS, wasShort: $event->runtime < LastRuns::SHORT_SECONDS);
         });
     }
 
     public function failed(ScheduledTaskFailed $event): void
     {
-        $this->safely(fn () => $this->checkIn($event->task, CheckInSignal::FAIL, $event->exception->getMessage()));
+        $this->safely(fn () => $this->finish($event->task, CheckInSignal::FAIL, message: $event->exception->getMessage()));
     }
 
     public function skipped(ScheduledTaskSkipped $event): void
     {
-        $this->safely(fn () => $this->checkIn($event->task, CheckInSignal::SKIPPED));
+        $this->safely(function () use ($event) {
+            $skippedAt = $this->now();
+
+            $task = $this->tasks->find($event->task);
+
+            if ($task === null) {
+                return;
+            }
+
+            if (! $event->task->runInBackground) {
+                $this->sendStartLeftOut($event->task, $task);
+            }
+
+            $this->checkIn($task, CheckInSignal::SKIPPED, TaskRun::new(), $skippedAt);
+        });
     }
 
     /**
      * Fires in the `schedule:finish` process that follows a background task,
-     * so the run id of the start comes from the cache.
+     * so the run of the start comes from the cache.
      */
     public function backgroundFinished(ScheduledBackgroundTaskFinished $event): void
     {
         $this->safely(function () use ($event) {
-            $runId = $this->cache->pull($this->backgroundRunIdKey($event->task));
+            $run = TaskRun::fromStored($this->cache->pull($this->backgroundRunIdKey($event->task)));
 
-            if (is_string($runId)) {
-                $this->runIds[$event->task] = $runId;
+            if ($run !== null) {
+                $this->runs[$event->task] = $run;
             }
 
-            $event->task->exitCode === 0
-                ? $this->checkIn($event->task, CheckInSignal::SUCCESS)
-                : $this->checkIn($event->task, CheckInSignal::FAIL);
+            $this->finish($event->task, $event->task->exitCode === 0 ? CheckInSignal::SUCCESS : CheckInSignal::FAIL);
         });
     }
 
@@ -148,31 +194,101 @@ class ReportScheduledTasks
         }
     }
 
-    private function checkIn(Event $event, CheckInSignal $signal, ?string $message = null): void
+    /**
+     * The run is remembered as finished only after its Check-in went out. When
+     * the process is killed in between, its `start` is sent later on.
+     */
+    private function finish(Event $event, CheckInSignal $signal, bool $wasShort = false, ?string $message = null): void
     {
-        $occurredAt = Date::now()->utc()->format(self::TIME_FORMAT);
+        $finishedAt = $this->now();
 
         $task = $this->tasks->find($event);
 
         if ($task === null) {
-            $this->logUnnamedClosure($event, $signal);
-
             return;
         }
 
+        $exitCode = $signal === CheckInSignal::FAIL ? $event->exitCode : null;
+
+        $run = $this->runs[$event] ?? TaskRun::new();
+
+        $this->checkIn($task, $signal, $run, $finishedAt, $exitCode, $message);
+
+        $this->lastRuns->finish($event, $run, $wasShort);
+    }
+
+    /**
+     * A task may be skipped because its last run hangs or was killed and still
+     * holds the lock. Every skip answers a run Waakr waits for, so without the
+     * `start` that run left out Waakr would never hear of it. A run that began
+     * just now, on another server, may still turn out short.
+     */
+    private function sendStartLeftOut(Event $event, ScheduledTask $task): void
+    {
+        $unreported = $this->lastRuns->of($event)?->unreported;
+
+        if ($unreported === null || Date::parse($unreported->startedAt)->addSeconds(LastRuns::SHORT_SECONDS)->isFuture()) {
+            return;
+        }
+
+        $this->sendStart($task, $unreported);
+
+        $this->lastRuns->reported($event, $unreported);
+    }
+
+    /**
+     * Whether the scheduler comes by this task again before anyone misses a
+     * run that hangs. A rarer task always sends its `start`, and so does one
+     * whose own grace would pass first.
+     */
+    private function isDueAgainSoon(Event $event, ScheduledTask $task): bool
+    {
+        if ($event->runInBackground) {
+            return false;
+        }
+
+        if ($task->grace !== null && $task->grace * 60 <= self::DUE_AGAIN_SOON_SECONDS) {
+            return false;
+        }
+
+        $now = Date::now()->setTimezone($task->timezone);
+
+        try {
+            $dueAgainAt = $event->nextRunDate($now);
+        } catch (Throwable) {
+            return false;
+        }
+
+        return $now->diffInSeconds($dueAgainAt) <= self::DUE_AGAIN_SOON_SECONDS;
+    }
+
+    private function sendStart(ScheduledTask $task, TaskRun $run): void
+    {
+        $this->checkIn($task, CheckInSignal::START, $run, $run->startedAt ?? $this->now());
+    }
+
+    private function checkIn(
+        ScheduledTask $task,
+        CheckInSignal $signal,
+        TaskRun $run,
+        string $occurredAt,
+        ?int $exitCode = null,
+        ?string $message = null,
+    ): void {
         $payload = [
             'slug' => $task->slug,
             'signal' => $signal->value,
-            'run_id' => $this->runIds[$event] ?? Str::uuid()->toString(),
+            'run_id' => $run->id,
             'cron' => $task->cron,
             'timezone' => $task->timezone,
             'overrides' => [
                 'max_runtime' => $task->maxRuntime,
                 'grace' => $task->grace,
             ],
-            'exit_code' => $signal === CheckInSignal::FAIL ? $event->exitCode : null,
+            'exit_code' => $exitCode,
             'message' => $message === null ? null : Str::limit($message, self::MESSAGE_MAX_LENGTH - 3),
             'occurred_at' => $occurredAt,
+            'started_at' => $signal === CheckInSignal::START ? null : $run->startedAt,
         ];
 
         if (! $this->transport->attempt(self::CHECK_IN_PATH, $payload)->undelivered()) {
@@ -180,6 +296,11 @@ class ReportScheduledTasks
         }
 
         $this->outbox->push($payload);
+    }
+
+    private function now(): string
+    {
+        return Date::now()->utc()->format(self::TIME_FORMAT);
     }
 
     private function backgroundRunIdKey(Event $event): string
@@ -190,12 +311,8 @@ class ReportScheduledTasks
     /**
      * Once per run, at its start.
      */
-    private function logUnnamedClosure(Event $event, CheckInSignal $signal): void
+    private function logUnnamedClosure(Event $event): void
     {
-        if ($signal !== CheckInSignal::START) {
-            return;
-        }
-
         if (! $this->tasks->isUnnamedClosure($event)) {
             return;
         }
