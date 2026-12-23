@@ -452,9 +452,9 @@ it('counts every upgradable package apt lists, Debian\'s security suite too, and
 it('names an ECS task\'s fleet by its cluster and service, else its task family', function () {
     $host = new Host;
 
-    expect($host->parseEcsTask(['Cluster' => 'arn:aws:ecs:eu-west-1:123456789012:cluster/prod', 'ServiceName' => 'sproutmoney-web', 'Family' => 'sproutmoney']))->toBe('ecs:prod/sproutmoney-web')
-        ->and($host->parseEcsTask(['Cluster' => 'prod', 'Family' => 'sproutmoney-migrate']))->toBe('ecs:prod/sproutmoney-migrate')
-        ->and($host->parseEcsTask(['Family' => 'sproutmoney']))->toBeNull();
+    expect($host->parseEcsTask(['Cluster' => 'arn:aws:ecs:eu-west-1:123456789012:cluster/prod', 'ServiceName' => 'shop-web', 'Family' => 'shop']))->toBe('ecs:prod/shop-web')
+        ->and($host->parseEcsTask(['Cluster' => 'prod', 'Family' => 'shop-migrate']))->toBe('ecs:prod/shop-migrate')
+        ->and($host->parseEcsTask(['Family' => 'shop']))->toBeNull();
 });
 
 it('asks the ECS task metadata endpoint for the fleet, and is no fleet off ECS', function () {
