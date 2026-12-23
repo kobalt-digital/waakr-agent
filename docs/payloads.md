@@ -493,7 +493,6 @@ The Agent refuses a name or unit outside these rules when it is registered, and 
 | `processes` | object or null | Processes per Unix user. See below |
 | `oom_kill_events` | array | Processes the kernel killed for lack of memory in the last 24 hours, at most 100: `at` (microseconds since 1970), `pid`, `process` (its name), `scope` (`host` or `cgroup`), `uid` and `rss_bytes`. Always empty in `user` mode |
 | `connectivity` | object or null | How long earlier ticks did not get through: `unreachable_since`, `unreachable_until`, `failed_attempts` and `last_error`, a fixed word such as `dns` or `timeout`. `null` when the last tick got through |
-| `unix_users` | array, optional | The name of every account in `/etc/passwd`, once an hour and only in `system` mode. Names only: no ids, home directories, shells or passwords |
 
 The Go agent adds these:
 
