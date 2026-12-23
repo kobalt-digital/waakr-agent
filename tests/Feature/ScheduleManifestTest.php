@@ -136,6 +136,24 @@ it('lists only the tasks it checks in, once per slug and sorted by slug', functi
     expect(collect(sentTicks()[0]['tasks'])->pluck('slug')->all())->toBe(['backup-run', 'prune', 'reports-send']);
 });
 
+it('leaves out tasks that only run in another environment', function () {
+    $schedule = app(Schedule::class);
+
+    $schedule->command('acceptance:refresh')->environments(['acceptance'])->daily();
+    $schedule->command('backup:run')->environments(['acceptance'])->hourly();
+    $schedule->command('backup:run')->environments(['production', 'local'])->dailyAt('03:00');
+    $schedule->command('reports:send')->weekly();
+
+    Http::fake([MANIFEST_TICK_URL => Http::response()]);
+
+    $this->artisan('waakr:ping');
+
+    expect(collect(sentTicks()[0]['tasks'])->pluck('cron', 'slug')->all())->toBe([
+        'backup-run' => '0 3 * * *',
+        'reports-send' => '0 0 * * 0',
+    ]);
+});
+
 it('sends an empty task list for an app without tasks of its own', function () {
     Http::fake([MANIFEST_TICK_URL => Http::response()]);
 
