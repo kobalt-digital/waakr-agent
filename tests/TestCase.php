@@ -6,8 +6,10 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
+use KobaltDigital\Waakr\Account;
 use KobaltDigital\Waakr\Host;
 use KobaltDigital\Waakr\InstalledPackages;
+use KobaltDigital\Waakr\Tests\Fakes\FakeAccount;
 use KobaltDigital\Waakr\Tests\Fakes\FakeHost;
 use KobaltDigital\Waakr\Tests\Fakes\FakeInstalledPackages;
 use KobaltDigital\Waakr\WaakrServiceProvider;
@@ -23,6 +25,7 @@ class TestCase extends Orchestra
         Process::preventStrayProcesses();
 
         $this->app->instance(InstalledPackages::class, new FakeInstalledPackages);
+        $this->app->instance(Account::class, new FakeAccount);
 
         $this->useTemporaryStorage();
     }

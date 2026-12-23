@@ -165,6 +165,16 @@ it('tells Waakr when the tick was built, by the app\'s clock', function () {
     Http::assertSent(fn (Request $request) => $request['sent_at'] === '2026-11-16T21:30:00+00:00');
 });
 
+it('names only the account the app itself runs as', function () {
+    config()->set('waakr-agent.key', 'waakr_agent_test');
+
+    Http::fake([TICK_URL => Http::response()]);
+
+    $this->artisan('waakr:ping')->assertSuccessful();
+
+    Http::assertSent(fn (Request $request) => $request['unix_user'] === 'shop');
+});
+
 it('sends no tick without a key', function () {
     config()->set('waakr-agent.key', null);
 
