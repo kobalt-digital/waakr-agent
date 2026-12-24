@@ -46,13 +46,13 @@ it('posts the payload with the bearer key, schema and server to the production e
 
 it('names the fleet an ECS task belongs to with every request', function () {
     config()->set('waakr-agent.key', 'waakr_agent_test');
-    app()->instance(Host::class, new FakeHost(fleet: 'ecs:prod/sproutmoney-web'));
+    app()->instance(Host::class, new FakeHost(fleet: 'ecs:prod/shop-web'));
 
     Http::fake(['https://ping.waakr.com/api/agent/tick' => Http::response()]);
 
     app(Transport::class)->send('api/agent/tick', []);
 
-    Http::assertSent(fn (Request $request) => $request->data()['fleet'] === 'ecs:prod/sproutmoney-web');
+    Http::assertSent(fn (Request $request) => $request->data()['fleet'] === 'ecs:prod/shop-web');
 });
 
 it('sends a machine id of null when the host has none', function () {
