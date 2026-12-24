@@ -52,8 +52,7 @@
     "autoload-dev": {
         "psr-4": {
             "KobaltDigital\\Waakr\\Tests\\": "tests/",
-            "Workbench\\App\\": "workbench/app/",
-            "KobaltDigital\\Waakr\\Machine\\": "machine/src/"
+            "Workbench\\App\\": "workbench/app/"
         },
         "exclude-from-classmap": [
             "/tests/Feature/",
