@@ -1,193 +1,106 @@
-# Waakr Agent
+# Waakr machine agent
 
-[![Latest Version on Packagist](https://img.shields.io/packagist/v/kobaltdigital/waakr-agent.svg?style=flat-square)](https://packagist.org/packages/kobaltdigital/waakr-agent)
-[![GitHub Tests Action Status](https://img.shields.io/github/actions/workflow/status/kobalt-digital/waakr-agent/run-tests.yml?branch=main&label=tests&style=flat-square)](https://github.com/kobalt-digital/waakr-agent/actions?query=workflow%3Arun-tests+branch%3Amain)
-[![GitHub Code Style Action Status](https://img.shields.io/github/actions/workflow/status/kobalt-digital/waakr-agent/fix-php-code-style-issues.yml?branch=main&label=code%20style&style=flat-square)](https://github.com/kobalt-digital/waakr-agent/actions?query=workflow%3A"Fix+PHP+code+style+issues"+branch%3Amain)
-[![Total Downloads](https://img.shields.io/packagist/dt/kobaltdigital/waakr-agent.svg?style=flat-square)](https://packagist.org/packages/kobaltdigital/waakr-agent)
+[![Tests](https://github.com/kobalt-digital/waakr-machine-agent/actions/workflows/test.yml/badge.svg)](https://github.com/kobalt-digital/waakr-machine-agent/actions/workflows/test.yml)
+[![Latest release](https://img.shields.io/github/v/release/kobalt-digital/waakr-machine-agent?style=flat-square)](https://github.com/kobalt-digital/waakr-machine-agent/releases/latest)
 
-The Agent reports a Laravel app to [Waakr](https://waakr.com), the uptime and incident platform of Kobalt Digital. Once installed it announces itself to Waakr and ticks every minute (configurable per environment) from the app's own scheduler, so Waakr raises an Incident when the scheduler stops.
+A small program that tells [Waakr](https://waakr.com) how a Linux server is doing: load, memory, disks, waiting updates and which account keeps it busy. You install it once per server.
 
-This package is built for internal use at Kobalt Digital. It is public so client apps can install it without credentials, but it comes without support. Issues and pull requests from outside Kobalt Digital may go unanswered.
-
-For one agent per Linux server, see the [machine agent](machine/README.md).
-
-## Requirements
-
-- PHP 8.2 or higher
-- Laravel 12 or 13
-- The app's scheduler in cron, once a minute:
-
-```
-* * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1
-```
-
-The tick runs from that scheduler. Without the cron line Waakr receives the handshake but no ticks, and says so on the Monitor.
+It is one file without dependencies, for amd64 and arm64. It opens no port, takes no commands and does not run as root. You need a Waakr account to use it.
 
 ## Installation
 
-Install [Waakr Agent](https://packagist.org/packages/kobaltdigital/waakr-agent) with Composer.
+Create a machine key in Waakr under **Servers**, **Add server**, and run:
 
 ```bash
-composer require kobaltdigital/waakr-agent
+curl -fsSL https://waakr.com/install.sh | sudo WAAKR_KEY=waakr_machine_... bash
 ```
 
-Create an Agent key on the application's Monitor in Waakr and put it in
-the environment. Each environment has its own Monitor and key.
-
-```dotenv
-WAAKR_KEY=waakr_agent_...
-```
-
-The Agent sends measurements to `https://ping.waakr.com` by default.
-It appends the API path itself. Without a key it sends nothing and
-schedules nothing. Laravel discovers the service provider and schedules one
-`waakr:ping` command automatically.
-
-### Existing applications
-
-Applications using [`kobaltdigital/pingpong-agent`](https://packagist.org/packages/kobaltdigital/pingpong-agent)
-can keep that requirement. To switch names, replace the original requirement
-in `composer.json` with `"kobaltdigital/waakr-agent": "^1.13"`. Update both
-names in one operation so the application keeps a single agent.
+Would you rather read the script first? It is [install.sh](install.sh) in this repository.
 
 ```bash
-composer update kobaltdigital/pingpong-agent kobaltdigital/waakr-agent
+curl -fsSLO https://waakr.com/install.sh
+less install.sh
+sudo WAAKR_KEY=waakr_machine_... bash install.sh
 ```
 
-Keep the existing Monitor key.
+The server shows its first readings within a minute or two. The script needs `curl` and `openssl`.
 
-The Agent reads `WAAKR_*` first, then the original published settings in
-`config/pingpong-agent.php`, then `PINGPONG_*`. It recognises the former
-production defaults in the original published file. Explicit environment
-URLs and custom destinations are preserved. If the application has
-published `config/waakr-agent.php`, its values take precedence over the
-package defaults.
+On shared hosting you leave out `sudo`. The agent then installs in your home directory and reports only what your account can see. See [operating the agent](docs/operating.md) for hosts without services, firewalls and other options.
 
-For versions through `v1.12.2`, set
-`PINGPONG_ENDPOINT=https://ping.waakr.com` to change only the destination.
-From `v1.13.0`, use `WAAKR_ENDPOINT=https://ping.waakr.com` to override
-an older published default. Use the base URL without `/api`. Refresh the
-configuration cache if the application uses one and restart long running
-workers so they read the new settings.
+## What it puts on your server
 
-Use `KobaltDigital\Waakr` for new PHP code. Let Laravel discover the
-provider automatically. This branch uses `KobaltDigital\Waakr\WaakrServiceProvider`
-and accepts an existing registration of the original provider. The original
-`pingpong:ping` command, `->pingpong()` macro,
-`KobaltDigital\PingPong\PingPong::metric()` and published signal classes
-remain available. Existing servers keep their pending check-ins and
-connectivity state in `storage/framework/pingpong-agent/<server>`.
+| What | Where |
+| --- | --- |
+| The program | `/usr/local/lib/waakr-machine` |
+| The machine key and address, readable by root and the agent | `/etc/waakr-machine/config.json` |
+| What it remembers between reports | `/var/lib/waakr-machine` |
+| The service | `/etc/systemd/system/waakr-machine.service` |
+| A daily update check, and the script below every minute | `/etc/cron.d/waakr-machine` |
 
-### Configuration
+Only the installer needs root. It adds two system users that cannot log in:
 
-To customise the signal list, publish the configuration file.
+* `waakr-machine` runs the agent. It can read only what every account on the server can read.
+* `waakr-machine-journal` may read the system journal. It runs one short script that copies the lines about processes the kernel killed for lack of memory. It cannot read your machine key, and the agent cannot change the script. A server without a systemd journal does not get this user.
 
-```bash
-php artisan vendor:publish --tag="waakr-agent-config"
-```
-
-See [the configuration file](config/waakr-agent.php) for the full list of signals and defaults.
-
-For a local or staging Waakr instance, set `WAAKR_ENDPOINT` to its final HTTPS base URL. If the endpoint redirects, the Agent logs a warning with the final URL. Removing a class from `signals` stops the tick from sending that signal. For Supervisor, add `Signals\Supervisor::class` to an existing published signal list. The scheduler user needs access to run `supervisorctl status` and read the program configuration. A socket permission error is reported as an unreadable status. A published config keeps the list it was published with, so an app that published it before `Signals\Cpu`, `Signals\Pressure` and `Signals\HostState` existed sends none of them until it adds them to its `signals` list.
-
-The tick runs every minute. Set `WAAKR_TICK_MINUTES` to tick less often on one environment, for example `5` on acceptance. The value must divide 60 (1, 2, 3, 4, 5, 6, 10, 12, 15, 20 or 30); any other value logs a warning and ticks every minute. Each tick carries its interval, so Waakr can tell a slower environment from a late tick.
-
-An app that runs as short-lived instances (containers replaced on every deploy, each with a hostname of its own) tells Waakr which fleet each one belongs to, so Waakr keeps them as one server instead of a new server per deploy. The Agent finds the fleet by itself on ECS (`ecs:{cluster}/{service}`) and in a pod of a Kubernetes Deployment (`k8s:{namespace}/{deployment}`, read from the pod's name). On any other such platform, set `WAAKR_FLEET` to a name that stays the same from deploy to deploy, such as `swarm:shop_web`; it also wins over the fleet the Agent finds. Give the web, worker and scheduler instances names of their own when they should be separate servers.
-
-## Metrics
-
-An app can report numbers of its own, such as orders waiting or how far an import lags behind. Register each one once, in a service provider, with a closure that reads it:
-
-```php
-use KobaltDigital\Waakr\Waakr;
-
-public function boot(): void
-{
-    Waakr::metric('orders.pending', fn () => Order::pending()->count());
-    Waakr::metric('import.lag', fn () => Import::lagInSeconds(), unit: 'seconds');
-}
-```
-
-The Agent reads every metric once per tick, on the server that ticks, and Waakr charts it on the Monitor. Nothing in a request or a job sends a metric, so the closure runs as often as the tick does, no matter how busy the app is. Keep it as cheap as the other signals: a count on an indexed column, not a report.
-
-The rules keep the data clean:
-
-- A name is lower case words split by dots, at most 64 characters: `orders.pending`, `queue.import_wait`. A name is a series, so put no ids or customers in it.
-- A unit is `count` (the default), `percent`, `ms`, `seconds` or `bytes`.
-- An app reports at most 20 metrics. Registering a name again replaces it.
-- A value is an integer or a float, finite and at most `1e15` either side of zero.
-
-A name, unit or registration outside these rules is ignored with a warning in the log. A closure that throws or reads anything else is left out of that tick with a warning. Neither ever breaks the app or the tick. Waakr checks the same rules again, and keeps at most 50 different names per Monitor.
-
-## Switching it off
-
-Set `WAAKR_ENABLED=false` to silence the Agent without removing the key, for example on a local machine that has a copy of the production `.env`. The Agent then sends no handshake and adds nothing to the schedule.
-
-The Agent is also silent while the app runs its unit tests (`APP_ENV=testing`), even with a key set, so a test suite never reports to the real Monitor.
+Without root everything goes in `~/.local/lib/waakr-machine`, `~/.config/waakr-machine` and `~/.local/state/waakr-machine`, with your own crontab.
 
 ## What it sends
 
-**Handshake.** On the first boot with a key set, the Agent posts its version, the PHP version, the Laravel version, the OS family (`os`) and the number of CPU cores (`cores`) to Waakr. It sends from `app()->terminating()`, after the response has gone out, so no visitor waits on it. A deploy boots the app anyway (`package:discover`, `migrate`), so the handshake usually lands during the deploy. The Agent refreshes the handshake hourly. A new server, endpoint, key or version of the Agent, PHP or Laravel triggers a fresh handshake. After a failure it retries on the first boot at least ten minutes later.
+Once a minute, to `https://ping.waakr.com`:
 
-**Tick.** `waakr:ping` is added to the app's schedule by the package itself. It runs every minute (or every `WAAKR_TICK_MINUTES`) in the foreground with `withoutOverlapping`, and posts a tick. The tick keeps running while the app is down for maintenance (`php artisan down`), and says so in `app.maintenance`. Queue workers pause while the app is down, so the canary of such a tick does not come back; Waakr should read `app.maintenance` before judging the canary. The tick carries when it was built (`sent_at`, by the app's clock), so Waakr can tell a server whose clock is off. It names the account the app runs as (`unix_user`), and no other account on the server, so Waakr can say which site keeps a machine busy. It proves the scheduler is alive and carries health signals measured on the server that sent it:
+* **The server:** hostname, machine id, operating system, kernel and number of processors.
+* **How busy it is:** load, processor time, memory, swap, pressure, and the space on every local disk.
+* **Maintenance:** uptime, whether a reboot is needed, which updates wait, and which packages were installed, updated or removed.
+* **Processes per account:** how many, and their processor time and memory. Only for the busiest accounts, at most 14, and those someone follows in Waakr.
+* **Processes the kernel killed** for lack of memory in the last 24 hours.
 
-- **Database.** Whether the default connection connects, with a 2 second connect timeout, and answers a `select 1`, and how long the query took.
-- **Cache.** Whether the default cache store writes, reads and removes a probe key, and how long that took.
-- **Failed jobs.** How many jobs landed in the `failed_jobs` table since the previous tick.
-- **Queue.** Unless the default queue runs jobs without a worker (`sync`, `deferred`, `background`, `null`), every tick dispatches a small canary job to it. The worker that runs the canary reports it back to Waakr, so Waakr knows the workers are alive and how long a job waited. This is the only report that goes through the queue. On the `database` driver the tick also counts how many jobs wait per queue and how long the oldest due one has waited.
-- **The machine, inside an ECS task only.** Load, memory, CPU, pressure, the disk and the host facts below describe the machine, not the app, so on a machine of its own the [machine agent](machine/README.md) sends them, once for every app on it, and this Agent leaves them out. A container of an ECS task cannot run the machine agent, so there (where `ECS_CONTAINER_METADATA_URI_V4` is set) the tick still carries them. A Kubernetes pod leaves them out as well: its node runs the pods of other apps too, so its load and memory say little about this one.
-  - **Load.** The system load average over 1, 5 and 15 minutes.
-  - **Memory.** Total and available memory, swap in use, and since boot the OOM kills and pages swapped in and out.
-  - **CPU.** CPU time since boot per state (user, system, idle, iowait, steal and so on), so Waakr can tell busy from waiting.
-  - **Pressure.** How much of the last minute tasks waited on CPU, memory or IO (Linux pressure stall information). Left out on kernels without it.
-  - **Disk.** Free and total bytes, and total and free inodes, of the disk that holds the app.
-  - **Host.** How long the machine has been up, whether it waits for a reboot and which packages asked for it (Debian and Ubuntu), and how many package updates and security updates wait (Ubuntu's update-notifier, read in English only, else `apt list --upgradable` on Debian and a minimal Ubuntu). Left out where none of it can be read.
-- **App.** The app's environment (`APP_ENV`), and whether it is in maintenance or debug mode.
-- **PM2.** Every process PM2 runs for the scheduler's user, with its status, restarts, uptime and memory. Left out when PM2 is not installed. No PM2 command runs while no daemon does, so the Agent never starts one; the list is then empty. The environment PM2 keeps per process is never sent.
-- **Metrics.** The app's own numbers, registered with `Waakr::metric()` (see [Metrics](#metrics)). Left out while the app registered none.
-- **Flare.** Whether an exception would reach Flare: which client is installed (`spatie/laravel-flare` or `spatie/laravel-ignition`), whether it has a key, whether reporting is on and the exception handler or log stack hands exceptions to it, and whether the Flare daemon answers when the app sends through it. Once an hour, and right away after the key changes, the Agent asks Flare whether it accepts the key by posting an empty report, which Flare drops without creating an error. Only the first 8 characters of a hash of the key are sent. Left out when no Flare client is installed.
+While someone has the live graph open in Waakr, it also sends one reading a second to `https://live.waakr.com`.
 
-These are raw numbers. Waakr decides what counts as a problem. A check that fails, for example because the database is down, is reported in the tick as a fact rather than thrown into the app. A signal the server cannot provide (memory on macOS, queue backlog on Redis) is simply left out.
+It does **not** send:
 
-The signals are cheap: a few syscalls, a few file reads, one `df -iP` with a 2 second timeout, a few small queries, one `pm2 jlist` on a server that runs PM2 and, once an hour on an app with Flare, an empty report to Flare with a 3 second timeout. The backlog count reads at most 10000 jobs, so a large backlog does not make it slower. The database signals share one connection to the default database, opened once per tick with a 2 second connect timeout that Laravel retries once. An unreachable default database costs the tick about 4 seconds, and no canary is dispatched to a `database` queue on it. Not bounded: a `select 1` that hangs after connecting, connections other than the default, and the cache signal and overlap lock when the cache store is `database`. Collecting them costs less than booting the scheduler that runs them.
+* file names, file contents, logs or environment variables;
+* a list of the accounts on your server;
+* command lines. The agent reads them to recognise groups such as `php-fpm: shop` or `node server.js`, and sends only that name.
 
-Inside a container, load, memory, CPU, pressure, host and cores describe the host machine, not the container's limits.
+[What a minute report contains](docs/payload.md) lists every key, with an example.
 
-Every request carries the Agent key as a bearer token, the payload `schema`, the hostname of the sending server, its machine id (`/etc/machine-id`), its operating system (`PRETTY_NAME` from `/etc/os-release`) and its kernel release. Requests time out after 5 seconds. Connecting, including DNS resolution, times out after 2 seconds. A DNS failure is retried once within the original 5 second budget, with the same payload. A timeout after connecting is not retried, since Waakr may already have received the report. When Waakr is down, slow or answers with an error, the Agent logs a warning and carries on; it never throws into the app. A `429` means Waakr asked the Agent to slow down, so that tick is skipped rather than retried. The Agent remembers when requests stopped getting through and why (DNS, connect, timeout, TLS, a `5xx` or a `429`), in `storage/framework/waakr-agent/<server>` on new installations, and the first tick that gets through tells Waakr. Waakr can then tell a server that lost its network from a task that went missing. A Check-in that does not get through is kept on disk (at most 500, none older than a day) and sent again, unchanged, right after the next tick that does. Every tick tells Waakr how many still wait.
+## Updates
 
-**Check-ins.** Every scheduled task the app defines checks in with Waakr when it starts and when it succeeds, fails or is skipped, straight from the scheduler process. Waakr learns the task's cron expression and timezone from the Check-in, so there is nothing to set up per task. A tick carries a hash of the schedule, and the full task list whenever that hash changes or Waakr asks for it again, so a task removed from the code can be archived in Waakr. A task limited to other environments with `->environments()` is left out of that list, so Waakr does not wait for a run that never comes.
+Once a day the agent looks for a new release in this repository. It installs a release only when the signature matches the key built into the agent and the checksum matches the file. If the new version does not get three reports through, the agent goes back to the previous one.
 
-A task can set its own limits where it is scheduled, in minutes:
+### Checking a release yourself
 
-```php
-Schedule::command('backup:run --only-db')
-    ->dailyAt('03:00')
-    ->waakr(maxRuntime: 240, grace: 10);
-```
-
-A task is known by its command and arguments, or by the name of a closure or job. Closures need a name (`->name('prune-exports')`); without one they are skipped with a log line. Tasks that run more than once a minute are ignored.
-
-**Inventory.** The first tick, and every tick after the PHP version, the Laravel version or `composer.lock` changed, carries the versions and every package the lock pins. Waakr keeps that list per server. When nothing changed, a tick carries only a hash of it.
-
-The payloads are described in [docs/payloads.md](docs/payloads.md).
-
-## Testing
+Every release is built by [a public workflow](.github/workflows/release.yml) from the tagged commit. GitHub records which commit and workflow made each file:
 
 ```bash
-composer test
-composer analyse
-composer format
+gh attestation verify waakr-machine-linux-amd64 --repo kobalt-digital/waakr-machine-agent
 ```
 
-## Changelog
+You can also build it yourself and compare. The build gives the same file every time, with the Go version named in the workflow:
 
-Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed recently.
+```bash
+git checkout v1.2.3
+bash scripts/build.sh 1.2.3 /tmp/waakr
+sha256sum /tmp/waakr/waakr-machine-linux-amd64
+```
 
-## Credits
+## Removing it
 
-- [Kobalt Digital](https://github.com/kobalt-digital)
-- [All Contributors](https://github.com/kobalt-digital/waakr-agent/graphs/contributors)
+```bash
+curl -fsSL https://waakr.com/install.sh | sudo bash -s -- --uninstall
+```
+
+This stops the agent and deletes everything in the table above, including both system users. It needs no key. Leave out `sudo` if you installed without it. Then revoke the machine key in Waakr, or Waakr reports the server as silent.
+
+## Help and security
+
+* Waakr customers get support through Waakr.
+* Found a bug? [Open an issue](https://github.com/kobalt-digital/waakr-machine-agent/issues).
+* Found a vulnerability? Report it privately, as described in [SECURITY.md](SECURITY.md).
+* Want to change something? Read [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Do you want to follow a Laravel app as well? The [Waakr Agent for Laravel](https://github.com/kobalt-digital/waakr-laravel-agent) reports its scheduler, queue and database.
 
 ## License
 
-The MIT License (MIT). Please see [License File](LICENSE.md) for more information.
+MIT. See [LICENSE.md](LICENSE.md). Built by [Kobalt Digital](https://kobaltdigital.nl).
