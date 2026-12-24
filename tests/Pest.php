@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use KobaltDigital\Waakr\Tests\TestCase;
 
+require_once __DIR__.'/Fakes/hostname.php';
+
 uses(TestCase::class)->in(__DIR__);
 
 /* The machine agent reads /proc and runs df: it runs on Linux only. */
