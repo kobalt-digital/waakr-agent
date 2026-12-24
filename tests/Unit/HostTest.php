@@ -428,7 +428,7 @@ it('reads the upgradable packages apt lists, marking those from a security pocke
         nginx/noble-updates 1.24.0-2ubuntu7.2 all [upgradable from: 1.24.0-2ubuntu7.1]
         TXT;
 
-    expect((new Host)->parseUpgradable($output))->toBe([
+    expect((new Host)->parseUpgradableSummary($output)['packages'])->toBe([
         ['name' => 'libssl3t64', 'version' => '3.0.13-0ubuntu3.5', 'security' => true],
         ['name' => 'nginx', 'version' => '1.24.0-2ubuntu7.2', 'security' => false],
     ]);
