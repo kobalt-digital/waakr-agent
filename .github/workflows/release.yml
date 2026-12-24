@@ -1,0 +1,71 @@
+name: Release
+
+# Servers install the files this attaches to the newest release, never a
+# branch. The signing key is only available here, and only for a release tag.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.repository == 'kobalt-digital/waakr-machine-agent' && github.event.release.prerelease == false && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: machine-release
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Test and build
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" == "$GITHUB_REF_NAME" ]]
+          go mod verify
+          go vet ./...
+          go test -count=1 ./...
+          bash scripts/build.sh "${TAG#v}" "$RUNNER_TEMP/release"
+          test "$("$RUNNER_TEMP/release/waakr-machine-linux-amd64" version)" = "${TAG#v}"
+          cp install.sh "$RUNNER_TEMP/release/install.sh"
+          cd "$RUNNER_TEMP/release"
+          sha256sum install.sh > install.sh.sha256
+      - name: Sign and verify the manifest
+        env:
+          RELEASE_KEY: ${{ secrets.WAAKR_MACHINE_RELEASE_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$RELEASE_KEY"
+          key="$RELEASE_KEY"
+          unset RELEASE_KEY
+          cd "$RUNNER_TEMP/release"
+          openssl pkeyutl -sign -rawin -inkey <(printf '%s\n' "$key") -in waakr-machine.manifest -out waakr-machine.manifest.sig
+          unset key
+          openssl pkeyutl -verify -rawin -pubin -inkey "$GITHUB_WORKSPACE/internal/update/release.pub" \
+            -in waakr-machine.manifest -sigfile waakr-machine.manifest.sig
+          sha256sum --check ./*.sha256
+      - name: Record which commit and workflow built these files
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-path: |
+            ${{ runner.temp }}/release/waakr-machine-linux-amd64
+            ${{ runner.temp }}/release/waakr-machine-linux-arm64
+            ${{ runner.temp }}/release/install.sh
+      - name: Attach the files to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" "$RUNNER_TEMP/release"/*
