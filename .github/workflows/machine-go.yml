@@ -39,6 +39,7 @@ jobs:
       - name: Install and migrate without PHP
         env:
           WAAKR_TEST_SYSTEM_IMAGE: golang@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5
+          WAAKR_TEST_JOURNAL: 1
         run: |
           docker pull "$WAAKR_TEST_SYSTEM_IMAGE"
           bash machine/go/test-install.sh
