@@ -622,17 +622,6 @@ class Host
     }
 
     /**
-     * The packages apt can upgrade, by name, with the version on offer and
-     * whether it comes from a security pocket.
-     *
-     * @return list<array{name: string, version: ?string, security: bool}>|null
-     */
-    public function upgradablePackages(): ?array
-    {
-        return $this->upgradable()['packages'] ?? null;
-    }
-
-    /**
      * What apt can upgrade: how many packages, how many of them from a
      * security pocket, and the packages by name. It counts the updates where
      * update-notifier does not (Debian, a minimal Ubuntu), in the same terms.
@@ -664,17 +653,6 @@ class Host
         }
 
         return $this->parseUpgradableSummary($result->output());
-    }
-
-    /**
-     * The packages of `apt list --upgradable`, at most 500, as
-     * `parseUpgradableSummary` reads them.
-     *
-     * @return list<array{name: string, version: ?string, security: bool}>
-     */
-    public function parseUpgradable(string $output): array
-    {
-        return $this->parseUpgradableSummary($output)['packages'];
     }
 
     /**

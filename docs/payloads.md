@@ -1,10 +1,8 @@
 # Payloads
 
-Both agents send JSON `POST` requests to `https://ping.waakr.com` by default.
-The paths below include `/api`. Set only the base URL in `WAAKR_ENDPOINT`
-for Laravel or `WAAKR_URL` when installing the machine agent. The Laravel
-agent sends `Authorization: Bearer <WAAKR_KEY>`. The machine agent uses
-its own server key. The canonical examples live in `tests/Fixtures/schema-1`, and the test suite asserts that what the Agent sends has the same keys and value types. Waakr copies these fixtures into its own tests.
+The Agent sends JSON `POST` requests to `https://ping.waakr.com` by default, with the Agent key as a bearer token (`Authorization: Bearer <WAAKR_KEY>`). The paths below include `/api`; `WAAKR_ENDPOINT` holds only the base URL.
+
+The canonical examples live in [`tests/Fixtures/schema-1`](../tests/Fixtures/schema-1), and the test suite asserts that what the Agent sends has the same keys and value types. Waakr copies these fixtures into its own tests.
 
 ## Schema versions
 
@@ -219,7 +217,7 @@ handshake. After a failure the Agent waits ten minutes before retrying.
 |---|---|---|
 | `sent_at` | string | When the Agent built this tick, ISO 8601 with the offset of the app's timezone, by the clock of `server`. Waakr compares it with the time the tick arrived to measure how far that clock is off. Only in the tick |
 | `tick_minutes` | integer | Minutes until the next tick is due: 1, 2, 3, 4, 5, 6, 10, 12, 15, 20 or 30. Tells Waakr when the next tick is late |
-| `unix_user` | string or null | The account the scheduler runs this app as, such as `shop`. The [machine agent](../machine/README.md) reports load per account, so Waakr can name this app when it keeps the machine busy. Only the app's own account, never another one. `null` without `ext-posix`, or when the user id has no name |
+| `unix_user` | string or null | The account the scheduler runs this app as, such as `shop`. The [machine agent](https://github.com/kobalt-digital/waakr-machine-agent) reports load per account, so Waakr can name this app when it keeps the machine busy. Only the app's own account, never another one. `null` without `ext-posix`, or when the user id has no name |
 | `schedule_hash` | string | SHA-256 of the task list below, whether or not the list is sent |
 | `inventory_hash` | string | SHA-256 over the PHP version, the Laravel version and the bytes of `composer.lock`, whether or not the inventory is sent |
 | `signals` | object | Health signals keyed by name, always a JSON object |
@@ -476,63 +474,6 @@ The app's own numbers, registered with `Waakr::metric()` and read once per tick 
 | `values[].unit` | string | `count`, `percent`, `ms`, `seconds` or `bytes` |
 
 The Agent refuses a name or unit outside these rules when it is registered, and a registration beyond 20, with a warning in the app's log. A closure that throws or reads something other than a finite number within range is left out of that tick, with a warning.
-
-## Machine tick
-
-`POST /api/machine/tick`, from the [machine agent](../machine/README.md) every minute. [`machine/contract/tick-v1.json`](../machine/contract/tick-v1.json) holds a complete example. A tick carries these keys and nothing else:
-
-| Key | Type | Meaning |
-|---|---|---|
-| `schema` | integer | Payload schema version, currently `1` |
-| `version` | string | Version of the machine agent |
-| `server`, `machine_id`, `os_name`, `kernel` | | As in the [common keys](#common-keys) |
-| `cores` | integer or null | Number of processors |
-| `unix_user` | string | The user the agent runs as |
-| `mode` | string | `system` when installed as root for the whole machine, `user` when installed for one account |
-| `sent_at` | string | When the tick was built, by the machine's clock |
-| `signals` | object | `load`, `memory`, `cpu`, `pressure` and `disk`, with the keys of the [Laravel signals](#signalsload) of the same name. `disk` is `/`, or the home directory in `user` mode. `disks` lists every local disk with its `mount` and `type`, at most 32 |
-| `host` | object | See below |
-| `processes` | object or null | Processes per Unix user. See below |
-| `oom_kill_events` | array | Processes the kernel killed for lack of memory in the last 24 hours, at most 100: `at` (microseconds since 1970), `pid`, `process` (its name), `scope` (`host` or `cgroup`), `uid` and `rss_bytes`. Always empty in `user` mode |
-| `connectivity` | object or null | How long earlier ticks did not get through: `unreachable_since`, `unreachable_until`, `failed_attempts` and `last_error`, a fixed word such as `dns` or `timeout`. `null` when the last tick got through |
-
-The Go agent adds these:
-
-| Key | Type | Meaning |
-|---|---|---|
-| `agent_runtime` | string | `go` |
-| `tick_id` | integer | The minute the tick belongs to, counted since 1970, so Waakr records a repeated tick once |
-| `live_capable` | boolean | Whether this process can send live readings. `false` when cron starts it every minute |
-| `machine_summary` | object, optional | `count`, `min`, `max`, `avg` and `peak_at` over the previous minute, for processor use (`cpu_bp`, in hundredths of a percent), `load100`, `ram` and `swap` and, in `system` mode, network (`rx`, `tx`) and disk traffic (`read`, `write`) in bytes per second |
-
-### `processes`
-
-| Key | Type | Meaning |
-|---|---|---|
-| `interval_seconds` | integer or null | Seconds since the previous reading. `null` on the first one, and then every `cpu_seconds` is `null` too |
-| `process_count`, `cpu_seconds_total` | | Over every process the agent can see |
-| `scope` | string | `machine`, or `user` when `/proc` hides the processes of others |
-| `users[]` | array | The users that use the most processor time, memory and swap, and those chosen in Waakr, at most 128: `user`, `processes` (how many), `cpu_seconds`, `rss_bytes`, `swap_bytes` and `names` |
-| `users[].names[]` | array | The four busiest process groups of that user, and those chosen in Waakr, at most 32: `name`, `count`, `cpu_seconds` and `rss_bytes` |
-
-A `name` is the short name the kernel gives a process, or one of `php-fpm: {pool}`, `php-fpm: master`, `php artisan {command}`, `node {script}` and `python {script}`. The agent reads the command line to make those five and sends no other part of it: no options, arguments, inline code, folders or environment.
-
-### `host`
-
-The keys of [`signals.host`](#signalshost), read the same way, and these besides:
-
-| Key | Type | Meaning |
-|---|---|---|
-| `host.boot_id` | string or null | `/proc/sys/kernel/random/boot_id`, lower case: the kernel makes it once per boot, so a new one is a reboot, however short. `null` where it cannot be read (not Linux) |
-| `host.package_changes` | array or null | What dpkg changed since the last tick Waakr accepted, oldest first, read from `/var/log/dpkg.log`. `null` where that log cannot be read. See below |
-| `host.package_changes[].at` | string | When dpkg logged it, ISO 8601 with the offset the machine's timezone had then (`/etc/localtime`, else `/etc/timezone`, else UTC), such as `2026-11-26T06:12:04+01:00` |
-| `host.package_changes[].action` | string | `install`, `upgrade`, `downgrade`, `remove` or `purge` |
-| `host.package_changes[].package` | string | The package as dpkg logs it, with its architecture: `openssl:amd64` |
-| `host.package_changes[].from` | string or null | The version before. `null` for an install |
-| `host.package_changes[].to` | string or null | The version after. `null` for a removal or purge |
-| `host.package_changes[].by` | string or null | Who ran it, from the apt run in `/var/log/apt/history.log` (or `history.log.1.gz`, read with zlib, for a run before its rotation) whose `Start-Date` and `End-Date` hold `at`: `unattended-upgrade` when its `Commandline` names it, else the Unix user of its `Requested-By` (apt run through sudo or pkexec). `null` when unknown: a bare `dpkg -i`, root running apt without sudo, or a history that cannot be read |
-
-The agent keeps the inode of `dpkg.log` and the byte after the last line Waakr accepted in its state file, and reads from there: a tick that does not get a `2xx` leaves it, so the next tick sends the same changes again. Only lines that change a version count; `configure`, `trigproc`, `status` and `startup` lines are passed over. A tick carries at most 200 changes and reads at most 1 MiB of the log; the rest follow in the next ticks. When logrotate moved the log aside, the agent finishes `dpkg.log.1` from where it was before it reads the new log from its start, and a log that shrank is read from its start. The first tick of a new install starts at the end of the log: history begins there.
 
 ## Canary
 

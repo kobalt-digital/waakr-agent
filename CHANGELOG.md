@@ -1,27 +1,10 @@
 # Changelog
 
-This file records releases of the Waakr Agent.
+This file records releases of the Waakr Agent for Laravel.
 
-## v1.12.2 - 2026-12-15
+## v1.3.0 to v1.16.0
 
-### Fixed
-
-- **Pods whose name was cut right after the hash stay in their fleet.** When Kubernetes cuts a generated pod name exactly after the whole ten character pod template hash, only its dash goes and the last segment is 15 characters. Such a pod got no fleet. ([#46](https://github.com/kobalt-digital/waakr-agent/pull/46))
-
-### Machine agent
-
-- The phar names release 1.12.2. Nothing else changed in it.
-
-## Unreleased
-
-### Added
-
-- **Kubernetes pods as one server.** In a pod of a Deployment the Agent sends `k8s:{namespace}/{deployment}` as its fleet, read from the pod's name, so PingPong keeps every pod of a Deployment as one server instead of a new server per rollout. `PINGPONG_FLEET` names the fleet on any other platform that replaces its instances, and wins over the one the Agent finds. A pod still leaves the machine signals out.
-- **Update history from the machine agent (1.11.0).** Every tick sends the Package changes dpkg logged since the last tick PingPong accepted (`host.package_changes`: install, upgrade, downgrade, remove and purge, with both versions, the machine's time with its UTC offset and who ran it: `unattended-upgrade`, the user apt names, or unknown) and the kernel's `boot_id`, so PingPong records what was installed and when the machine rebooted. A tick PingPong refuses is sent again, a rotated `dpkg.log` loses no line, and a new install starts at the end of the log. Needs PingPong with Update history; older PingPong ignores both keys. ([#39](https://github.com/kobalt-digital/waakr-agent/issues/39))
-
-### Fixed
-
-- **The machine agent names its release.** `pingpong-machine version` and the `version` of every machine tick now say the release (1.11.0) instead of 1.1.0, and the release workflow attaches no phar whose version differs from the tag.
+These versions shared this repository and their version number with the [machine agent](https://github.com/kobalt-digital/waakr-machine-agent). Their notes, with a part for each agent, are on the [releases page](https://github.com/kobalt-digital/waakr-laravel-agent/releases).
 
 ## v1.2.0 - 2026-11-05
 
