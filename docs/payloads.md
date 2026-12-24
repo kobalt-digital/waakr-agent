@@ -65,6 +65,7 @@ handshake. After a failure the Agent waits ten minutes before retrying.
     "fleet": null,
     "sent_at": "2026-11-16T21:30:00+00:00",
     "tick_minutes": 1,
+    "unix_user": "shop",
     "schedule_hash": "3f1c9a0e5b7d2c4f8a6e1b0d9c7f5a3e2d4b6c8a0f1e3d5c7b9a2e4f6d8c0b1a",
     "inventory_hash": "8e2b4d6f0a1c3e5b7d9f2a4c6e8b0d1f3a5c7e9b2d4f6a8c0e1b3d5f7a9c2e4b",
     "signals": {
@@ -218,6 +219,7 @@ handshake. After a failure the Agent waits ten minutes before retrying.
 |---|---|---|
 | `sent_at` | string | When the Agent built this tick, ISO 8601 with the offset of the app's timezone, by the clock of `server`. Waakr compares it with the time the tick arrived to measure how far that clock is off. Only in the tick |
 | `tick_minutes` | integer | Minutes until the next tick is due: 1, 2, 3, 4, 5, 6, 10, 12, 15, 20 or 30. Tells Waakr when the next tick is late |
+| `unix_user` | string or null | The account the scheduler runs this app as, such as `shop`. The [machine agent](../machine/README.md) reports load per account, so Waakr can name this app when it keeps the machine busy. Only the app's own account, never another one. `null` without `ext-posix`, or when the user id has no name |
 | `schedule_hash` | string | SHA-256 of the task list below, whether or not the list is sent |
 | `inventory_hash` | string | SHA-256 over the PHP version, the Laravel version and the bytes of `composer.lock`, whether or not the inventory is sent |
 | `signals` | object | Health signals keyed by name, always a JSON object |

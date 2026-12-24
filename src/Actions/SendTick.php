@@ -4,6 +4,7 @@ namespace KobaltDigital\Waakr\Actions;
 
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Date;
+use KobaltDigital\Waakr\Account;
 use KobaltDigital\Waakr\DeliveredHashes;
 use KobaltDigital\Waakr\Delivery\Connectivity;
 use KobaltDigital\Waakr\Delivery\Outbox;
@@ -26,6 +27,7 @@ class SendTick
         private Connectivity $connectivity,
         private FlushOutbox $flushOutbox,
         private Outbox $outbox,
+        private Account $account,
     ) {}
 
     public function execute(): bool
@@ -45,6 +47,7 @@ class SendTick
         $payload = [
             'sent_at' => Date::now()->toIso8601String(),
             'tick_minutes' => $this->tickInterval->minutes,
+            'unix_user' => $this->account->name(),
             'schedule_hash' => $scheduleHash,
             'inventory_hash' => $inventoryHash,
             'signals' => $signals === [] ? new stdClass : $signals,
