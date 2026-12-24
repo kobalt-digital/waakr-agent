@@ -1,45 +1,10 @@
 # Changelog
 
-This file records releases of the Waakr Agent.
+This file records releases of the Waakr Agent for Laravel.
 
-## v1.16.0 - 2026-12-26
+## v1.3.0 to v1.16.0
 
-### Laravel agent
-
-Every tick now says which account the app runs as, so Waakr can tell which site belongs to an account that keeps a server busy. It names only the app's own account. ([#63](https://github.com/kobalt-digital/waakr-agent/pull/63))
-
-An app gets this when it updates `kobaltdigital/waakr-agent` with Composer.
-
-### Linux machine agent
-
-- **A repository of its own.** From this version on the Go agent looks for updates in [waakr-machine-agent](https://github.com/kobalt-digital/waakr-machine-agent) and trusts the key that signs releases there. ([#66](https://github.com/kobalt-digital/waakr-agent/pull/66))
-- **No list of accounts.** The agent no longer sends the names of all accounts on the machine. The process report still names the busiest accounts and those followed in Waakr. ([#61](https://github.com/kobalt-digital/waakr-agent/pull/61))
-- **Nothing runs as root.** Kills by the kernel for lack of memory are read by a second system user that can read the system journal only. An existing installation moves over when you run the installer again as root. Until then it keeps working as it did. ([#61](https://github.com/kobalt-digital/waakr-agent/pull/61))
-- **Removing it.** `install.sh --uninstall` removes the agent with its cron jobs, service, files and system users. ([#60](https://github.com/kobalt-digital/waakr-agent/pull/60))
-- **Documentation.** The README and the payload reference name everything the agents send and run. ([#59](https://github.com/kobalt-digital/waakr-agent/pull/59))
-
-Machines on the Go agent update themselves at night. They check the signature first, and go back to the previous version when the new one does not report.
-
-## v1.12.2 - 2026-12-15
-
-### Fixed
-
-- **Pods whose name was cut right after the hash stay in their fleet.** When Kubernetes cuts a generated pod name exactly after the whole ten character pod template hash, only its dash goes and the last segment is 15 characters. Such a pod got no fleet. ([#46](https://github.com/kobalt-digital/waakr-agent/pull/46))
-
-### Machine agent
-
-- The phar names release 1.12.2. Nothing else changed in it.
-
-## Unreleased
-
-### Added
-
-- **Kubernetes pods as one server.** In a pod of a Deployment the Agent sends `k8s:{namespace}/{deployment}` as its fleet, read from the pod's name, so PingPong keeps every pod of a Deployment as one server instead of a new server per rollout. `PINGPONG_FLEET` names the fleet on any other platform that replaces its instances, and wins over the one the Agent finds. A pod still leaves the machine signals out.
-- **Update history from the machine agent (1.11.0).** Every tick sends the Package changes dpkg logged since the last tick PingPong accepted (`host.package_changes`: install, upgrade, downgrade, remove and purge, with both versions, the machine's time with its UTC offset and who ran it: `unattended-upgrade`, the user apt names, or unknown) and the kernel's `boot_id`, so PingPong records what was installed and when the machine rebooted. A tick PingPong refuses is sent again, a rotated `dpkg.log` loses no line, and a new install starts at the end of the log. Needs PingPong with Update history; older PingPong ignores both keys. ([#39](https://github.com/kobalt-digital/waakr-agent/issues/39))
-
-### Fixed
-
-- **The machine agent names its release.** `pingpong-machine version` and the `version` of every machine tick now say the release (1.11.0) instead of 1.1.0, and the release workflow attaches no phar whose version differs from the tag.
+These versions shared this repository and their version number with the [machine agent](https://github.com/kobalt-digital/waakr-machine-agent). Their notes, with a part for each agent, are on the [releases page](https://github.com/kobalt-digital/waakr-laravel-agent/releases).
 
 ## v1.2.0 - 2026-11-05
 

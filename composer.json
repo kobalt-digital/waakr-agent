@@ -1,18 +1,27 @@
 {
     "name": "kobaltdigital/waakr-agent",
-    "description": "Reports a Laravel app's scheduler and health to Waakr",
+    "description": "Reports the scheduler and health of a Laravel app to Waakr",
     "keywords": [
-        "Kobalt",
         "laravel",
-        "waakr-agent"
+        "monitoring",
+        "scheduler",
+        "cron",
+        "queue",
+        "health",
+        "waakr"
     ],
-    "homepage": "https://github.com/kobalt-digital/waakr-agent",
+    "homepage": "https://waakr.com",
+    "support": {
+        "docs": "https://docs.waakr.com/agent",
+        "issues": "https://github.com/kobalt-digital/waakr-laravel-agent/issues",
+        "security": "https://github.com/kobalt-digital/waakr-laravel-agent/security/policy",
+        "source": "https://github.com/kobalt-digital/waakr-laravel-agent"
+    },
     "license": "MIT",
     "authors": [
         {
             "name": "Kobalt Digital",
-            "email": "kylian@kobaltdigital.nl",
-            "role": "Developer"
+            "homepage": "https://kobaltdigital.nl"
         }
     ],
     "require": {

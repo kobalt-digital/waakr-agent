@@ -1,0 +1,24 @@
+name: Bug report
+description: Something in the package does not work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens, and what did you expect?
+      description: Leave out Agent keys, hostnames and customer data.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How can we reproduce it?
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: Agent 1.17.0, PHP 8.4, Laravel 13
+    validations:
+      required: true
