@@ -4,12 +4,6 @@ parameters:
         - src
         - legacy
         - config
-        - machine/src
-        - machine/bin/waakr-machine
-        - machine/build.php
     tmpDir: build/phpstan
     configDirectories:
         - config
-        - machine/src
-        - machine/bin/waakr-machine
-        - machine/build.php
