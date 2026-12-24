@@ -115,7 +115,9 @@ checksums, two static Linux executables and their checksums, and
 version as part of the existing shared release procedure. The signing key
 is available only to the release job in the `machine-release` environment.
 The pinned public keys in the installer and `internal/update/release.pub`
-must match. Release the two components together only once.
+must match. From v1.16.0 the agent looks for updates in
+[waakr-machine-agent](https://github.com/kobalt-digital/waakr-machine-agent),
+whose releases are signed with the key in `internal/update/moved.pub`. Release the two components together only once.
 
 ```bash
 cd machine/go
