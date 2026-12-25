@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Log;
 use KobaltDigital\Waakr\Actions\FlushOutbox;
 use KobaltDigital\Waakr\Actions\SendTick;
 use KobaltDigital\Waakr\Delivery\Outbox;
+use KobaltDigital\Waakr\Delivery\StateFile;
 use KobaltDigital\Waakr\Jobs\ReportQueueCanary;
 use KobaltDigital\Waakr\Transport;
 
@@ -55,6 +56,18 @@ function checkInPayload(string $runId, string $signal = 'start'): array
         'message' => null,
         'occurred_at' => '2026-11-12T09:42:07.250Z',
     ];
+}
+
+/**
+ * Writes the entries in one go, since every push reads and writes the file.
+ */
+function fillOutbox(int $count, string $prefix = 'run'): void
+{
+    StateFile::named('outbox')->update(fn (): array => ['entries' => array_map(fn (int $run): array => [
+        'id' => "{$prefix}-{$run}",
+        'queued_at' => Date::now()->getTimestamp(),
+        'payload' => checkInPayload("{$prefix}-{$run}"),
+    ], range(1, $count))]);
 }
 
 function outboxDirectory(): string
@@ -250,18 +263,20 @@ it('stops replaying after 10 seconds, so the tick never runs long', function () 
     expect(queuedCheckIns())->toHaveCount(2);
 });
 
-it('keeps at most 500 Check-ins, dropping the oldest, and logs it once', function () {
+it('keeps at most 750 Check-ins, dropping the oldest, and logs it once', function () {
     Log::spy();
 
-    foreach (range(1, 503) as $run) {
+    fillOutbox(748);
+
+    foreach (range(749, 753) as $run) {
         app(Outbox::class)->push(checkInPayload("run-{$run}"));
     }
 
     $runIds = array_column(queuedCheckIns(), 'run_id');
 
-    expect($runIds)->toHaveCount(500)
+    expect($runIds)->toHaveCount(750)
         ->and($runIds[0])->toBe('run-4')
-        ->and(end($runIds))->toBe('run-503');
+        ->and(end($runIds))->toBe('run-753');
 
     Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message) => str_contains($message, 'dropped'));
 });
@@ -306,19 +321,23 @@ it('logs dropping when every kept Check-in expired', function () {
 it('logs dropping again only after the outbox emptied', function () {
     Log::spy();
 
-    foreach (range(1, 502) as $run) {
-        app(Outbox::class)->push(checkInPayload("run-{$run}"));
-    }
+    fillOutbox(750);
+
+    app(Outbox::class)->push(checkInPayload('run-751'));
+    app(Outbox::class)->push(checkInPayload('run-752'));
 
     Http::fake([OUTBOX_CHECK_IN_URL => Http::response()]);
 
-    foreach (range(1, 10) as $tick) {
-        app(FlushOutbox::class)->execute();
-    }
+    // All but the last few replayed, without sending hundreds of requests.
+    StateFile::named('outbox')->update(fn (array $state): array => [...$state, 'entries' => array_slice($state['entries'], -3)]);
 
-    foreach (range(1, 501) as $run) {
-        app(Outbox::class)->push(checkInPayload("run-again-{$run}"));
-    }
+    app(FlushOutbox::class)->execute();
+
+    expect(queuedCheckIns())->toBeEmpty();
+
+    fillOutbox(750, 'run-again');
+
+    app(Outbox::class)->push(checkInPayload('run-again-751'));
 
     Log::shouldHaveReceived('warning')->twice()->withArgs(fn (string $message) => str_contains($message, 'dropped'));
 });

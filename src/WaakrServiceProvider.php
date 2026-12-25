@@ -7,6 +7,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Events\Dispatcher;
 use KobaltDigital\Waakr\Actions\SendHandshake;
 use KobaltDigital\Waakr\Commands\PingCommand;
+use KobaltDigital\Waakr\Delivery\Pause;
 use KobaltDigital\Waakr\Scheduling\ReportScheduledTasks;
 use KobaltDigital\Waakr\Scheduling\TaskOverrides;
 use Spatie\LaravelPackageTools\Package;
@@ -38,7 +39,7 @@ class WaakrServiceProvider extends PackageServiceProvider
         }
 
         // Laravel indexes bindings by class name, even for PHP aliases.
-        foreach ([ReportScheduledTasks::class, TaskOverrides::class, DatabaseProbe::class, TickInterval::class, Metrics::class] as $service) {
+        foreach ([ReportScheduledTasks::class, TaskOverrides::class, DatabaseProbe::class, TickInterval::class, Metrics::class, Pause::class] as $service) {
             $this->app->singleton($service);
             $legacy = str_replace(__NAMESPACE__, 'KobaltDigital\\PingPong', $service);
 

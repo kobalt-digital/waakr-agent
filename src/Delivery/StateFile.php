@@ -14,6 +14,9 @@ use RuntimeException;
  */
 class StateFile
 {
+    /** Longer than a container that starts for one minute of the scheduler lives before that run. */
+    private const SETTLED_AFTER_SECONDS = 60;
+
     public function __construct(private string $path) {}
 
     public static function named(string $name): self
@@ -39,6 +42,34 @@ class StateFile
         }
 
         return $this->locked(false, fn ($handle) => $this->decode($handle));
+    }
+
+    public function isWritable(): bool
+    {
+        return is_writable($this->path);
+    }
+
+    /**
+     * Whether this server had its directory well before this process began,
+     * so what is written here is still there for the next one. A container
+     * that lives for one scheduler run fails this: making the directory
+     * touches the one above it.
+     */
+    public function outlivesProcess(): bool
+    {
+        $processStartedAt = $_SERVER['REQUEST_TIME'] ?? null;
+
+        if (! is_int($processStartedAt)) {
+            return false;
+        }
+
+        $servers = dirname($this->path, 2);
+
+        clearstatcache(true, $servers);
+
+        $changedAt = @filemtime($servers);
+
+        return $changedAt !== false && $changedAt <= $processStartedAt - self::SETTLED_AFTER_SECONDS;
     }
 
     /**
