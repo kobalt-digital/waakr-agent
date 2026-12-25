@@ -650,7 +650,7 @@ A Check-in that does not reach Waakr (a network error, a timeout, a `5xx` or a `
 
 Every tick says in `outbox_pending` how many Check-ins wait, counted before that tick's replay, so Waakr knows more are coming while it is above `0`. A delivered tick reporting `0` means nothing is left to replay. An outbox that cannot be read (a corrupt file, or one the tick's user may not read) counts as `0`, so a broken file never holds Waakr's flush window open.
 
-The outbox holds at most 500 Check-ins and none older than 24 hours. Beyond that the oldest are dropped, with one warning in the log until the outbox has emptied again.
+The outbox holds at most 750 Check-ins and none older than 24 hours. Beyond that the oldest are dropped, with one warning in the log until the outbox has emptied again.
 
 Replays can arrive after newer Check-ins: once Waakr is reachable again, new Check-ins go out directly while older ones still wait their turn in the outbox, possibly for several ticks. So `occurred_at`, not arrival, says when a signal happened. Waakr treats a Check-in with a `run_id` and `signal` it already has as a duplicate. Only Check-ins are kept: ticks, canaries and handshakes are not replayed.
 

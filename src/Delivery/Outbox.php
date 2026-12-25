@@ -21,7 +21,7 @@ use Throwable;
  */
 class Outbox
 {
-    public const MAX_ENTRIES = 500;
+    public const MAX_ENTRIES = 750;
 
     public const MAX_AGE_SECONDS = 86400;
 
