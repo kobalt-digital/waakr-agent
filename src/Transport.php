@@ -11,7 +11,10 @@ use Illuminate\Support\Facades\Log;
 use KobaltDigital\Waakr\Delivery\Attempt;
 use KobaltDigital\Waakr\Delivery\Connectivity;
 use KobaltDigital\Waakr\Delivery\Failure;
+use KobaltDigital\Waakr\Delivery\Outbox;
 use KobaltDigital\Waakr\Delivery\Outcome;
+use KobaltDigital\Waakr\Delivery\Pause;
+use KobaltDigital\Waakr\Scheduling\ReportScheduledTasks;
 use Psr\Http\Message\RequestInterface;
 use Throwable;
 
@@ -29,6 +32,8 @@ class Transport
         private Application $app,
         private Connectivity $connectivity,
         private Host $host,
+        private Pause $pause,
+        private Outbox $outbox,
     ) {}
 
     /**
@@ -74,7 +79,8 @@ class Transport
      * Like send, but tells a request that may land later (Waakr out of
      * reach, failing or rate limiting) from one it refused. Every request
      * that does not reach Waakr counts towards the next tick's
-     * connectivity report.
+     * connectivity report. A Check-in during a pause is not sent at all: it
+     * makes that report last longer, but is no attempt.
      *
      * @param  array<string, mixed>  $payload
      */
@@ -82,6 +88,10 @@ class Transport
     {
         if (! $this->shouldSend()) {
             return new Attempt(Outcome::SKIPPED);
+        }
+
+        if ($path === ReportScheduledTasks::CHECK_IN_PATH && $this->keepsUntried()) {
+            return new Attempt(Outcome::UNDELIVERED);
         }
 
         $startedAt = hrtime(true);
@@ -116,12 +126,25 @@ class Transport
                 'exception' => $exception->getMessage(),
             ]);
 
-            return $this->undelivered(Failure::fromException($exception));
+            $failure = Failure::fromException($exception);
+
+            if ($failure !== null) {
+                $this->pause->recordFailure($failure->kind);
+            }
+
+            return $this->undelivered($failure);
         }
+
+        $this->pause->recordAnswer();
 
         $this->warnWhenRedirected($path, $response);
 
         return $this->judge($path, $response);
+    }
+
+    private function keepsUntried(): bool
+    {
+        return $this->pause->isActive() && $this->outbox->isKeeping() && $this->connectivity->extend();
     }
 
     /** Retry resolver failures once within the original request budget. */

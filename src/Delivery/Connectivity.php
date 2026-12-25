@@ -50,6 +50,36 @@ class Connectivity
     }
 
     /**
+     * Lets the gap last until now for a Check-in that was kept without
+     * trying, so Waakr waits for that one too. It counts no attempt. False
+     * without a gap: a tick got through, so Waakr answers again.
+     */
+    public function extend(): bool
+    {
+        $isExtended = false;
+
+        try {
+            $this->file()->update(function (array $state) use (&$isExtended) {
+                $report = $this->toReport($state);
+
+                if ($report === null) {
+                    return $state;
+                }
+
+                $isExtended = true;
+
+                $now = Date::now()->utc()->format(self::TIME_FORMAT);
+
+                return [...$report, 'unreachable_until' => max($report['unreachable_until'], $now)];
+            });
+        } catch (Throwable) {
+            return false;
+        }
+
+        return $isExtended;
+    }
+
+    /**
      * @return ?Report
      */
     public function report(): ?array

@@ -275,7 +275,7 @@ Every request that does not reach Waakr, to any endpoint and from any process (s
 | Key | Type | Meaning |
 |---|---|---|
 | `unreachable_since` | string | First failed request of the gap, ISO 8601 in UTC, by the clock of `server` |
-| `unreachable_until` | string | Last failed request of the gap, same format. Never before `unreachable_since`, even when the clock was set back |
+| `unreachable_until` | string | Last failed request of the gap, or the last Check-in [kept without trying](#outbox) if that was later, same format. Never before `unreachable_since`, even when the clock was set back |
 | `failed_attempts` | integer | Requests that did not reach Waakr during the gap |
 | `last_error` | string | Why the last one failed: `dns`, `connect`, `timeout`, `tls`, `http_5xx`, `rate_limited` or `other` |
 | `last_error_message` | string | The error of the last one, at most 255 characters |
@@ -649,6 +649,12 @@ A background task ends in another process than it started in, so its `run_id` is
 A Check-in that does not reach Waakr (a network error, a timeout, a `5xx` or a `429`) is kept in `storage/framework/waakr-agent/<server>/outbox.json`, one file per server. A Check-in Waakr answers with any other `4xx` is dropped, since sending it again changes nothing. Right after the next tick Waakr accepts, the Agent replays the kept Check-ins oldest first, exactly as they were first sent: same `run_id`, same `occurred_at`. It stops at the first one that does not get through, and replays at most 50 per tick. It starts no new replay once 10 seconds have passed, so with the 5 second request timeout a tick spends at most about 15 seconds on it. The rest waits for the next tick. A replayed Check-in Waakr rejects is dropped.
 
 Every tick says in `outbox_pending` how many Check-ins wait, counted before that tick's replay, so Waakr knows more are coming while it is above `0`. A delivered tick reporting `0` means nothing is left to replay. An outbox that cannot be read (a corrupt file, or one the tick's user may not read) counts as `0`, so a broken file never holds Waakr's flush window open.
+
+The scheduler waits for every Check-in, so it does not go on waiting for a Waakr that is away. After two requests in a row without an answer (a DNS failure, a failed connection or a timeout), a process puts its Check-ins straight into the outbox for at most 60 seconds. Then it tries one again: any answer, also an error, ends the pause, and none starts the next 60 seconds. Every process learns this for itself. A tick is always tried. Once a tick got through, Check-ins go out directly again too. Check-ins kept untried move `unreachable_until` of the [gap](#connectivity) along, but do not count in `failed_attempts`. One that is kept while a tick is just getting through can leave a short gap for the next tick to report.
+
+A Check-in is only kept untried when a later tick can replay it: the outbox can be written, holds something, and `storage/framework/waakr-agent` has not changed since a minute before the process began. A scheduler that gets a fresh container every minute loses its storage, so it goes on trying every Check-in. So does a server whose storage is new, for about the first two minutes of its first outage. A container whose storage did last a while but is then removed loses the Check-ins it kept.
+
+A kept Check-in arrives with the next tick that gets through: a minute later at most with a tick every minute, 5 minutes with a tick every 5. While the outbox drains, each tick can hold up the scheduler for 10 seconds, and for one last request on top. A full outbox takes 15 ticks: 14 minutes at one a minute, 28 at one every 2. That holds up to about 34 tasks a minute; with more, new Check-ins use up the requests Waakr takes in a minute and it takes longer. Waakr waits at most 30 minutes, so the last ones come too late with a slower tick, with more than about 34 tasks a minute at one tick every 2 minutes, or more than about 47 at one a minute.
 
 The outbox holds at most 750 Check-ins and none older than 24 hours. Beyond that the oldest are dropped, with one warning in the log until the outbox has emptied again.
 
