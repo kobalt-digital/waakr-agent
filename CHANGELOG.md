@@ -2,6 +2,22 @@
 
 This file records releases of the Waakr Agent.
 
+## v1.15.0 - 2026-12-23
+
+### Laravel agent
+
+Tasks that only run in another environment, such as `->environments(['acceptance'])`, are no longer reported to Waakr. Waakr used to count every run of such a task as missed. After the update it archives the task and resolves its open Incident. ([#56](https://github.com/kobalt-digital/waakr-agent/pull/56))
+
+An app gets this when it updates `kobaltdigital/waakr-agent` with Composer.
+
+### Linux machine agent
+
+- **Live readings use `live.waakr.com`.** The Go agent asks for its ticket and opens its live connection there. Minute reports keep going to the address you configured. A firewall that limits outgoing traffic must allow both hosts. A custom address keeps serving both itself. ([#55](https://github.com/kobalt-digital/waakr-agent/pull/55))
+- **Live readings on shared hosts.** With the new installer option `--cron-live`, cron keeps the agent running on a host where user services stop at logout. The installer never picks this by itself. ([#57](https://github.com/kobalt-digital/waakr-agent/pull/57))
+- **Installing from a root shell opened with plain `su`** no longer fails on `runuser: command not found`. ([#54](https://github.com/kobalt-digital/waakr-agent/pull/54))
+
+Machines on the Go agent update themselves at night. They check the signature first, and go back to the previous version when the new one does not report. Nothing changes in the PHP machine agent except its version number.
+
 ## v1.12.2 - 2026-12-15
 
 ### Fixed
