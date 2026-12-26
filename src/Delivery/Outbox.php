@@ -21,7 +21,7 @@ use Throwable;
  */
 class Outbox
 {
-    public const MAX_ENTRIES = 500;
+    public const MAX_ENTRIES = 750;
 
     public const MAX_AGE_SECONDS = 86400;
 
@@ -71,6 +71,18 @@ class Outbox
         } catch (Throwable) {
             return 0;
         }
+    }
+
+    /**
+     * Whether a Check-in can go here without trying to send it first: this
+     * process may write the file, Check-ins do stay in it, and it is there
+     * for a later tick to replay.
+     */
+    public function isKeeping(): bool
+    {
+        $file = $this->file();
+
+        return $file->isWritable() && $file->outlivesProcess() && $this->pending() > 0;
     }
 
     public function remove(string $id): void

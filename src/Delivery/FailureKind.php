@@ -30,4 +30,13 @@ enum FailureKind: string
             default => self::OTHER,
         };
     }
+
+    /**
+     * Whether nothing answered at all. The other kinds are an answer, or a
+     * connection that got far enough to be refused quickly.
+     */
+    public function isUnanswered(): bool
+    {
+        return in_array($this, [self::DNS, self::CONNECT, self::TIMEOUT], true);
+    }
 }
