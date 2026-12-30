@@ -2,6 +2,24 @@
 
 This file records releases of the Waakr Agent.
 
+## v1.16.0 - 2026-12-26
+
+### Laravel agent
+
+Every tick now says which account the app runs as, so Waakr can tell which site belongs to an account that keeps a server busy. It names only the app's own account. ([#63](https://github.com/kobalt-digital/waakr-agent/pull/63))
+
+An app gets this when it updates `kobaltdigital/waakr-agent` with Composer.
+
+### Linux machine agent
+
+- **A repository of its own.** From this version on the Go agent looks for updates in [waakr-machine-agent](https://github.com/kobalt-digital/waakr-machine-agent) and trusts the key that signs releases there. ([#66](https://github.com/kobalt-digital/waakr-agent/pull/66))
+- **No list of accounts.** The agent no longer sends the names of all accounts on the machine. The process report still names the busiest accounts and those followed in Waakr. ([#61](https://github.com/kobalt-digital/waakr-agent/pull/61))
+- **Nothing runs as root.** Kills by the kernel for lack of memory are read by a second system user that can read the system journal only. An existing installation moves over when you run the installer again as root. Until then it keeps working as it did. ([#61](https://github.com/kobalt-digital/waakr-agent/pull/61))
+- **Removing it.** `install.sh --uninstall` removes the agent with its cron jobs, service, files and system users. ([#60](https://github.com/kobalt-digital/waakr-agent/pull/60))
+- **Documentation.** The README and the payload reference name everything the agents send and run. ([#59](https://github.com/kobalt-digital/waakr-agent/pull/59))
+
+Machines on the Go agent update themselves at night. They check the signature first, and go back to the previous version when the new one does not report.
+
 ## v1.12.2 - 2026-12-15
 
 ### Fixed
